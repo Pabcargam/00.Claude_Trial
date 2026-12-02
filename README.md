@@ -204,6 +204,7 @@ curl "localhost:8000/api/v1/weather/forecast/?lat=37.38&lon=-5.97&days=3" -H "Au
 │   ├── conftest.py         # Shared pytest fixtures
 │   ├── requirements/       # base.txt (runtime) and dev.txt (tests, lint)
 │   └── pyproject.toml      # Ruff, pytest and coverage config
+├── frontend/nginx/         # Production web server config (serves the app, proxies the API)
 ├── frontend/src/
 │   ├── api/                # Axios client (token refresh), auth/tasks/weather endpoints, error parsing
 │   ├── auth/               # Token store, AuthProvider, useAuth, route guards
@@ -215,11 +216,13 @@ curl "localhost:8000/api/v1/weather/forecast/?lat=37.38&lon=-5.97&days=3" -H "Au
 │   └── test/               # MSW server, in-memory fake of the API, render helpers
 ├── .github/workflows/      # CI pipeline
 ├── docker-compose.yml      # Local development stack
+├── docker-compose.prod.yml # Production stack: Nginx, gunicorn, PostgreSQL, Redis
 ├── .pre-commit-config.yaml # Lint/format hooks
-└── .env.example            # Optional overrides (real .env is never committed)
+├── .env.example            # Optional overrides for the dev stack (real .env is never committed)
+└── .env.prod.example       # Template for the production stack's .env.prod
 ```
 
-Coming later: `docs/` (Postman collection), `docker-compose.prod.yml`.
+Coming later: `docs/` (Postman collection).
 
 ## Branching strategy
 
@@ -303,6 +306,28 @@ Inspect the data directly in PostgreSQL:
 ```bash
 docker compose exec db psql -U todo -d todo_weather -c "SELECT id, title, priority, is_completed, owner_id FROM tasks_task;"
 ```
+
+### Run the production stack
+
+`docker-compose.prod.yml` runs the app the way it is deployed: **Nginx** serves the built React app and
+forwards `/api`, `/admin` and `/static` to **gunicorn**, next to PostgreSQL and Redis. Only Nginx is
+published, on port 8080 by default; it runs alongside the dev stack without clashing.
+
+```bash
+cp .env.prod.example .env.prod      # then set DJANGO_SECRET_KEY and POSTGRES_PASSWORD
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
+```
+
+Open <http://localhost:8080>. Migrations run on start. To create an admin user, and to stop the stack:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend python manage.py createsuperuser
+docker compose -f docker-compose.prod.yml --env-file .env.prod down
+```
+
+The template is set up for **plain HTTP** (a local check or a home network). Behind HTTPS, set
+`DJANGO_SECURE_SSL_REDIRECT=true`, `DJANGO_SECURE_HSTS_SECONDS=2592000` and `DJANGO_SECURE_COOKIES=true`
+(the defaults when they're not set).
 
 ### Backend
 

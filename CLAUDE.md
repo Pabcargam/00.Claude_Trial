@@ -133,6 +133,14 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   (django-environ). `base.py` *requires* `DJANGO_SECRET_KEY`, `DATABASE_URL` and `REDIS_URL`. `test.py` sets defaults for them
   (SQLite in memory, local-memory cache) so `pytest` runs with no services; CI sets `DATABASE_URL` to PostgreSQL.
   `manage.py` defaults to `dev`, `wsgi`/`asgi` to `prod`.
+- **Production stack** (`docker-compose.prod.yml`, project `todo-weather-prod`): `web` (`frontend` image, `prod`
+  target: Vite build served by `nginx:1.30-alpine`, config in `frontend/nginx/`) is the only published port and
+  proxies `/api`, `/admin` and `/static` to `backend` (gunicorn, migrates on start). WhiteNoise serves Django's
+  static files and is enabled **only in `prod.py`**: in base it warns about the missing `staticfiles/` and, with
+  `filterwarnings = error`, fails every test. `prod.py` defaults are strict HTTPS; plain-HTTP deployments set
+  `DJANGO_SECURE_SSL_REDIRECT=false`, `DJANGO_SECURE_HSTS_SECONDS=0`, `DJANGO_SECURE_COOKIES=false`. Keep
+  `localhost` in `DJANGO_ALLOWED_HOSTS`: the backend health check uses it. Nginx adds security headers only to
+  what it serves itself (Django sets its own), via `snippets/security-headers.conf` included per location.
 - **`AUTH_USER_MODEL = "accounts.User"`**: email is the login (no username).
   `UserManager.normalize_email` lowercases the whole email and `get_by_natural_key` uses `iexact`.
 - **Auth:** JWT is the only authentication class. Throttling is opt-in per view through `throttle_scope`
@@ -232,6 +240,10 @@ docker compose up --build                 # full stack: frontend :5173, API :800
 docker compose exec backend python manage.py <cmd>   # migrate, createsuperuser, makemigrations...
 docker compose up -d --build -V frontend  # after frontend dependency changes (-V renews the node_modules volume)
 docker compose exec db psql -U todo -d todo_weather -c "SELECT * FROM tasks_task;"   # check data in PostgreSQL
+
+# Production stack (Nginx :8080 → gunicorn); needs .env.prod (template: .env.prod.example)
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
+docker compose -f docker-compose.prod.yml --env-file .env.prod down
 ```
 
 Backend (run from `backend/`, venv at `backend/.venv`, Python 3.12):
