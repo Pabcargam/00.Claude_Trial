@@ -141,6 +141,11 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   `DJANGO_SECURE_SSL_REDIRECT=false`, `DJANGO_SECURE_HSTS_SECONDS=0`, `DJANGO_SECURE_COOKIES=false`. Keep
   `localhost` in `DJANGO_ALLOWED_HOSTS`: the backend health check uses it. Nginx adds security headers only to
   what it serves itself (Django sets its own), via `snippets/security-headers.conf` included per location.
+- **End-to-end smoke tests** (`frontend/e2e/*.e2e.js`, Playwright, `frontend/playwright.config.js`): a real browser
+  against the prod stack (`BASE_URL`, default `http://localhost:8080`); Vitest excludes `e2e/`. CI's `smoke` job
+  runs them **only on PRs into `qa`/`main`** (that is `qa`'s purpose), with throwaway secrets. Task checkboxes follow
+  the server, so use `click()` + `expect(...).toBeChecked()`, not `check()`; scope new-task fields to
+  `getByRole('form', { name: 'New task' })` (the list has its own "Filter by priority" select).
 - **`AUTH_USER_MODEL = "accounts.User"`**: email is the login (no username).
   `UserManager.normalize_email` lowercases the whole email and `get_by_natural_key` uses `iexact`.
 - **Auth:** JWT is the only authentication class. Throttling is opt-in per view through `throttle_scope`
@@ -262,6 +267,7 @@ npm test                                           # Vitest once; npm run test:w
 npx vitest run src/features/tasks/TasksPanel.test.jsx  # single file
 npm run coverage                                   # thresholds 90%
 npm run lint && npm run format:check && npm run build
+npm run test:e2e                                   # Playwright smoke tests; needs the prod stack on :8080
 ```
 
 Before committing: `backend/.venv/bin/pre-commit run --all-files`. CI (`.github/workflows/ci.yml`) runs the same checks plus
