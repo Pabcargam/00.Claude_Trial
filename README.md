@@ -361,6 +361,16 @@ npm run build
 Frontend tests run the real app (routes, auth, queries) against an in-memory fake of the API built with
 MSW (`src/test/fakeApi.js`). It mirrors the backend contract, so tests cover full user flows without a server.
 
+**End-to-end smoke tests** (`frontend/e2e/`, Playwright) drive a real browser against the running
+production stack: login redirect and deep links, API health through Nginx, and one full journey (register,
+add/complete/delete a task, search a place and read its real Open-Meteo forecast, reload, log out). Start the
+production stack first (see *Run the production stack*), then:
+
+```bash
+npx playwright install chromium   # once: downloads the browser
+npm run test:e2e                  # against http://localhost:8080 (set BASE_URL to change it)
+```
+
 **Security note:** the access token lives only in memory; the refresh token is kept in `localStorage` so
 you stay logged in after a reload. A planned hardening (Phase 6) is to move the refresh token to an
 `httpOnly` cookie, which JavaScript can't read. The last picked weather location is also kept in
@@ -377,7 +387,12 @@ backend/.venv/bin/pre-commit run --all-files
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `qa` and
 `develop`. It covers backend lint, Django checks (including `check --deploy` on production settings) and
-tests on PostgreSQL and Redis; frontend lint, tests with coverage and the build; and Docker image builds.
+tests on PostgreSQL and Redis; frontend lint, tests with coverage and the build; Docker image builds
+(backend and the Nginx frontend image) and a check of both Compose files.
+
+Pull requests into `qa` and `main` also run the **smoke tests**: CI starts the production stack with
+throwaway secrets and runs the Playwright tests against it, with a real browser and the real Open-Meteo.
+This is the check that release candidates get on `qa` and that feature PRs skip to stay fast.
 
 ## License
 
