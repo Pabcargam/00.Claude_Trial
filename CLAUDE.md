@@ -228,7 +228,8 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
 - **No native browser dialogs** (`window.confirm`, `alert`, `prompt`): browsers can block or auto-dismiss them, which
   broke deleting once. Use in-app UI (e.g. the inline delete confirmation).
 - **`src/test/fakeApi.js` mirrors the backend contract.** Any backend change to endpoints, validation or ordering
-  updates the fake in the same branch, or the frontend tests drift from reality.
+  updates the fake in the same branch, or the frontend tests drift from reality. The same goes for the Postman
+  collection (`docs/postman/`): new or changed endpoints update it too, and it must still pass with Newman.
 - **API schema:** every new view gets `extend_schema` where the schema can't be inferred. `check --deploy` must stay
   warning-free (drf-spectacular warnings count).
 - API is versioned under `/api/v1/`. DRF throttling applies to the auth and weather endpoints.
@@ -249,6 +250,9 @@ docker compose exec db psql -U todo -d todo_weather -c "SELECT * FROM tasks_task
 # Production stack (Nginx :8080 → gunicorn); needs .env.prod (template: .env.prod.example)
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
 docker compose -f docker-compose.prod.yml --env-file .env.prod down
+
+# Postman collection against the prod stack (throwaway account; Newman via npx, not a project dependency)
+npx newman run docs/postman/todo-weather.postman_collection.json -e docs/postman/prod-stack.postman_environment.json --env-var email=newman@example.test --env-var password=Some-Pa55word
 ```
 
 Backend (run from `backend/`, venv at `backend/.venv`, Python 3.12):

@@ -113,6 +113,25 @@ going outside, you can pick the best day for it.
 
 Interactive docs: <http://localhost:8000/api/docs/> (Swagger UI). Raw schema: `/api/schema/`.
 
+#### Postman collection
+
+`docs/postman/` holds a ready-to-use Postman collection, **TODO + Weather Planner**, with every endpoint above,
+plus two environments: local dev (`http://localhost:8000`) and the production stack (`http://localhost:8080`).
+
+1. In Postman, **File → Import** the three files in `docs/postman/`.
+2. Pick an environment and set `password` (and `email` if you like). The repo stores no password.
+3. Run **Auth → Register** once. Every other request then logs in by itself: the collection refreshes an
+   expired access token, or logs in again with the email and password.
+
+*Create task* stores the new task's id for the get/edit/complete/delete requests, and *Search locations* stores the
+first match's coordinates for the forecasts. Each request has a small test, so the Collection Runner doubles as a
+quick API check. From a terminal (against a running stack, with a throwaway account):
+
+```bash
+npx newman run docs/postman/todo-weather.postman_collection.json -e docs/postman/prod-stack.postman_environment.json \
+  --env-var email=newman@example.test --env-var password=Some-Pa55word
+```
+
 **Authentication.** Every endpoint except health, register, login, refresh and logout needs an
 `Authorization: Bearer <access>` header. Register and login are limited to 10 requests per minute per client,
 and the weather endpoints to 60 per minute per user (`429` beyond that). Emails are case-insensitive.
@@ -214,6 +233,7 @@ curl "localhost:8000/api/v1/weather/forecast/?lat=37.38&lon=-5.97&days=3" -H "Au
 │   ├── components/         # Shared UI: FormField, HealthBadge, icons
 │   ├── hooks/              # Generic hooks (debounce)
 │   └── test/               # MSW server, in-memory fake of the API, render helpers
+├── docs/postman/           # Postman collection and environments
 ├── .github/workflows/      # CI pipeline
 ├── docker-compose.yml      # Local development stack
 ├── docker-compose.prod.yml # Production stack: Nginx, gunicorn, PostgreSQL, Redis
@@ -221,8 +241,6 @@ curl "localhost:8000/api/v1/weather/forecast/?lat=37.38&lon=-5.97&days=3" -H "Au
 ├── .env.example            # Optional overrides for the dev stack (real .env is never committed)
 └── .env.prod.example       # Template for the production stack's .env.prod
 ```
-
-Coming later: `docs/` (Postman collection).
 
 ## Branching strategy
 
