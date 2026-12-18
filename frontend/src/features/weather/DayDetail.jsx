@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useHorizontalPager } from '../../hooks/useHorizontalPager'
-import { Stat } from './ForecastList'
 import { degrees, longDate, percent, weatherEmoji } from './format'
+import Stat from './Stat'
 import { useForecast } from './useWeather'
 import styles from './Weather.module.css'
 
