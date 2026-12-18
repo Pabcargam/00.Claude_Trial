@@ -185,6 +185,11 @@
   scrollbar-width: thin;
 }
 
+.hours:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .hour {
   flex: 0 0 calc((100% - (var(--visible) - 1) * var(--gap)) / var(--visible));
   scroll-snap-align: start;
@@ -266,7 +271,7 @@
 
 .option[aria-selected='true'] {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .searchStatus {

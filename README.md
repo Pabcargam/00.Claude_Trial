@@ -21,16 +21,20 @@ going outside, you can pick the best day for it.
 ## Features
 
 ### TODO list
-- **New task** card: title, **priority** (`Low`, `Medium`, `High`, `Urgent`), optional due date and an
-  🌤 **Outdoor** flag for weather-dependent chores
+- **New task** card: title, optional description, **priority** (`Low`, `Medium`, `High`, `Urgent`),
+  optional due date and an 🌤 **Outdoor** flag for weather-dependent chores
 - **Your tasks** card: open tasks first, then most urgent, then soonest due date
-- Edit a task inline: title, priority, due date and outdoor flag (Escape cancels)
+- Click a task's title to open its **details**: description, priority, status, due date (with "in 2 days"),
+  outdoor and, for outdoor tasks, that day's weather and rain warning, plus created/updated dates, in the
+  same badges and colours as the list. Close it with ×, Close, Esc or a click outside. 📝 marks tasks that
+  have a description
+- Edit a task inline: title, description, priority, due date and outdoor flag (Escape cancels)
 - Mark a task as done (crossed out) or undo it. **Completed tasks are read-only** until reopened; the
   API enforces this too
 - Delete any task, open or completed, after an in-app "Delete this task?" confirmation
 - Outdoor tasks stand out with a teal stripe, a tint and an "Outdoor" pill
 - Filter by status (All / Open / Done) and priority, and search by text as you type
-- An optional description is supported by the API (not shown in the UI yet)
+- Unknown URLs show a "Page not found" page with a link back to your tasks
 
 ### Weather
 - Location search with autocomplete: suggestions appear as you type (after a 300 ms pause, from 2
@@ -388,6 +392,12 @@ production stack first (see *Run the production stack*), then:
 npx playwright install chromium   # once: downloads the browser
 npm run test:e2e                  # against http://localhost:8080 (set BASE_URL to change it)
 ```
+
+**Accessibility:** [axe](https://github.com/dequelabs/axe-core) checks every screen and state (dashboard,
+24-hour card, task details, edit and delete, login, register, not-found) in two places. The unit tests
+(`src/a11y.test.jsx`, every PR) check structure: labels, names, roles, landmarks. The end-to-end run
+(`e2e/a11y.e2e.js`, with the smoke tests) uses a real browser in light and dark mode, so it also checks
+colour contrast against WCAG 2 AA.
 
 **Security note:** the access token lives only in memory; the refresh token is kept in `localStorage` so
 you stay logged in after a reload. A planned hardening (Phase 6) is to move the refresh token to an
