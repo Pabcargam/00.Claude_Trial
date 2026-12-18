@@ -83,7 +83,8 @@ export default function DayDetail({ location, days, date, onClose }) {
           </button>
         </div>
       </div>
-      <ol ref={setHoursStrip} className={styles.hours} aria-label="Hourly forecast">
+      {/* Focusable, so keyboard users can reach the strip and scroll it with the arrow keys. */}
+      <ol ref={setHoursStrip} className={styles.hours} aria-label="Hourly forecast" tabIndex={0}>
         {hours.map((hour, index) => (
           <li
             key={hour.time}
