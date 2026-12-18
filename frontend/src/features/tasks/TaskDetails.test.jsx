@@ -96,6 +96,20 @@ describe('task details modal', () => {
     expect(dialog).toHaveTextContent('10 Nov 2026') // created / updated
   })
 
+  it('shows "–" without a % sign when the forecast has no rain chance', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem(`todo-weather.location.${pablo.id}`, JSON.stringify(SEVILLE))
+    seedTask(pablo, { title: 'Wash the car', is_outdoor: true, due_date: '2026-11-16' })
+    await renderDashboard()
+
+    await user.click(await screen.findByRole('button', { name: /^Wash the car/ }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Wash the car' })
+    await within(dialog).findByText('Weather that day in Seville') // forecast loaded
+    expect(dialog).toHaveTextContent('💧 –')
+    expect(dialog).not.toHaveTextContent('–%')
+  })
+
   it('shows a done indoor task without description, due date or weather', async () => {
     const user = userEvent.setup()
     seedTask(pablo, { title: 'Tidy the garage', is_completed: true })

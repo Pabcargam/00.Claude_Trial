@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { degrees, weatherEmoji } from '../weather/format'
+import { degrees, percent, weatherEmoji } from '../weather/format'
 import { formatDateTime, longDate, relativeDay } from './dates'
 import { OutdoorBadge, PriorityBadge, RainTag } from './TaskTags'
 import styles from './Tasks.module.css'
@@ -76,7 +76,7 @@ export default function TaskDetails({ task, weather, onClose }) {
             <span className={styles.weatherLine}>
               {weather.day.description} · {degrees(weather.day.temperature_max)} /{' '}
               {degrees(weather.day.temperature_min)} · 💧{' '}
-              {weather.day.precipitation_probability ?? '–'}%
+              {percent(weather.day.precipitation_probability, '%')}
               {weather.rain && <RainTag {...weather.rain} />}
             </span>
           </Detail>
