@@ -4,8 +4,8 @@ A web app for planning everyday tasks around the weather. You keep a **TODO list
 priorities, and next to it you see the **weather forecast** for any place you search. If a chore means
 going outside, you can pick the best day for it.
 
-> **Status:** 🏗️ Phase 5 done: the TODO list and the weather forecast both work in the browser.
-> Next up: production setup with Nginx, a Postman collection and polish (Phase 6).
+> **Status:** ✅ **v1.0.0**, feature-complete. Clone the repo and run it locally with Docker Compose: see
+> [Getting started](#getting-started).
 
 ---
 
@@ -74,14 +74,14 @@ going outside, you can pick the best day for it.
 | Layer | Technology |
 |---|---|
 | Frontend | React 19, Vite 8, JavaScript, React Router 8, TanStack Query, Axios, CSS Modules |
-| Backend | Python 3.12, Django 6.1, Django REST Framework, SimpleJWT, django-filter, drf-spectacular (OpenAPI / Swagger) |
+| Backend | Python 3.12, Django 6.1, Django REST Framework, SimpleJWT, django-filter, drf-spectacular (OpenAPI / Swagger), gunicorn, WhiteNoise |
 | Database | PostgreSQL 16 |
 | Cache | Redis 7 (weather responses, rate limiting) |
 | Weather data | [Open-Meteo](https://open-meteo.com/) geocoding and forecast APIs (free, no API key) |
-| Testing | pytest, pytest-django, factory_boy, responses · Vitest, React Testing Library, MSW |
+| Testing | pytest, pytest-django, factory_boy, responses · Vitest, React Testing Library, MSW · Playwright, axe |
 | Quality | Ruff (Python), oxlint and Prettier (JS), pre-commit |
 | Infrastructure | Docker, Docker Compose, Nginx (production), GitHub Actions (CI) |
-| API tooling | Swagger UI, Postman collection |
+| API tooling | Swagger UI, Postman collection (runs with Newman) |
 
 ## Architecture
 
@@ -228,22 +228,24 @@ curl "localhost:8000/api/v1/weather/forecast/?lat=37.38&lon=-5.97&days=3" -H "Au
 │   ├── requirements/       # base.txt (runtime) and dev.txt (tests, lint)
 │   └── pyproject.toml      # Ruff, pytest and coverage config
 ├── frontend/nginx/         # Production web server config (serves the app, proxies the API)
+├── frontend/e2e/           # Playwright smoke and accessibility tests against the production stack
 ├── frontend/src/
 │   ├── api/                # Axios client (token refresh), auth/tasks/weather endpoints, error parsing
 │   ├── auth/               # Token store, AuthProvider, useAuth, route guards
-│   ├── features/tasks/     # New task card, task list, filters, query hooks
-│   ├── features/weather/   # Location search, forecast list + filters, 24-hour day card, hooks
-│   ├── pages/              # Login, Register, Dashboard
+│   ├── features/tasks/     # New task card, task list, filters, details modal, shared tags, query hooks
+│   ├── features/weather/   # Location search, forecast list + filters, 24-hour day card, rain warnings, hooks
+│   ├── pages/              # Login, Register, Dashboard, Not found
 │   ├── components/         # Shared UI: FormField, HealthBadge, icons
-│   ├── hooks/              # Generic hooks (debounce)
-│   └── test/               # MSW server, in-memory fake of the API, render helpers
+│   ├── hooks/              # Generic hooks (debounce, horizontal pager)
+│   └── test/               # MSW server, in-memory fake of the API, render helpers, axe helper
 ├── docs/postman/           # Postman collection and environments
 ├── .github/workflows/      # CI pipeline
 ├── docker-compose.yml      # Local development stack
 ├── docker-compose.prod.yml # Production stack: Nginx, gunicorn, PostgreSQL, Redis
 ├── .pre-commit-config.yaml # Lint/format hooks
 ├── .env.example            # Optional overrides for the dev stack (real .env is never committed)
-└── .env.prod.example       # Template for the production stack's .env.prod
+├── .env.prod.example       # Template for the production stack's .env.prod
+└── LICENSE                 # MIT
 ```
 
 ## Branching strategy
@@ -284,7 +286,12 @@ Conventions:
 - [x] **Phase 3:** Backend: weather proxy with Redis cache, with tests
 - [x] **Phase 4:** Frontend: auth and TODO list UI, with tests
 - [x] **Phase 5:** Frontend: weather panel, forecast filters and 24-hour day card, with tests
-- [ ] **Phase 6:** Production compose with Nginx, Postman collection, polish and refactor
+- [x] **Release v0.1.0:** Phases 1–5 plus rain warnings for outdoor tasks
+- [x] **Phase 6:** Production Compose stack (Nginx, gunicorn, WhiteNoise), Playwright smoke tests on PRs into
+  `qa`/`main`, Postman collection, task details modal and descriptions, not-found page, accessibility checks
+  (axe), dependency updates, docs and refactor
+- [x] **Release v1.0.0:** first production release. The app runs locally with Docker Compose; there are no
+  further phases planned
 
 ## Getting started
 
@@ -292,7 +299,20 @@ Conventions:
 - Docker with Docker Compose v2
 - For running tools outside Docker (optional): Python 3.12+, Node 22.12+ with **npm 11+**
 
-### Run the whole stack
+### Two ways to run it
+
+| | Development | Production |
+|---|---|---|
+| For | Working on the code (hot reload) | Using the app as it is deployed |
+| Compose file | `docker-compose.yml` | `docker-compose.prod.yml` |
+| Command | `docker compose up --build` | `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait` |
+| Open | <http://localhost:5173> | <http://localhost:8080> |
+| Setup | None: safe development defaults | Copy `.env.prod.example` to `.env.prod` and set two secrets |
+
+Both start an empty database; register an account in the app. They use separate containers and data, so
+they can run side by side.
+
+### Run the whole stack (development)
 
 ```bash
 docker compose up --build
@@ -335,17 +355,30 @@ docker compose exec db psql -U todo -d todo_weather -c "SELECT id, title, priori
 forwards `/api`, `/admin` and `/static` to **gunicorn**, next to PostgreSQL and Redis. Only Nginx is
 published, on port 8080 by default; it runs alongside the dev stack without clashing.
 
-```bash
-cp .env.prod.example .env.prod      # then set DJANGO_SECRET_KEY and POSTGRES_PASSWORD
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
-```
+1. Create the env file from the template:
+   ```bash
+   cp .env.prod.example .env.prod
+   ```
+2. In `.env.prod`, replace the two `change-me` placeholders with real secrets. `DJANGO_SECRET_KEY` can be
+   generated with `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`; `POSTGRES_PASSWORD` is any
+   strong value. The stack refuses to start if either is empty, but it can't tell a placeholder from a real
+   secret, so don't skip this step. `.env.prod` is git-ignored: never commit it.
+3. Build and start it (`--wait` returns once every service is healthy):
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
+   ```
+4. Open <http://localhost:8080> and register. Migrations run on start.
 
-Open <http://localhost:8080>. Migrations run on start. To create an admin user, and to stop the stack:
+Create an admin user, stop the stack (data kept), or remove it with its data:
 
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend python manage.py createsuperuser
 docker compose -f docker-compose.prod.yml --env-file .env.prod down
+docker compose -f docker-compose.prod.yml --env-file .env.prod down -v
 ```
+
+Keep the same `POSTGRES_PASSWORD` once the database exists: PostgreSQL stores it on first start, so changing
+it later (or losing `.env.prod`) locks the backend out of the existing data until you `down -v`.
 
 The template is set up for **plain HTTP** (a local check or a home network). Behind HTTPS, set
 `DJANGO_SECURE_SSL_REDIRECT=true`, `DJANGO_SECURE_HSTS_SECONDS=2592000` and `DJANGO_SECURE_COOKIES=true`
@@ -400,9 +433,9 @@ npm run test:e2e                  # against http://localhost:8080 (set BASE_URL 
 colour contrast against WCAG 2 AA.
 
 **Security note:** the access token lives only in memory; the refresh token is kept in `localStorage` so
-you stay logged in after a reload. A planned hardening (Phase 6) is to move the refresh token to an
-`httpOnly` cookie, which JavaScript can't read. The last picked weather location is also kept in
-`localStorage` (`todo-weather.location.<userId>`: place name and coordinates only).
+you stay logged in after a reload. A possible future hardening is to move the refresh token to an `httpOnly`
+cookie, which JavaScript can't read. The last picked weather location is also kept in `localStorage`
+(`todo-weather.location.<userId>`: place name and coordinates only).
 
 ### Git hooks
 
@@ -424,4 +457,4 @@ This is the check that release candidates get on `qa` and that feature PRs skip 
 
 ## License
 
-To be decided.
+[MIT](LICENSE).

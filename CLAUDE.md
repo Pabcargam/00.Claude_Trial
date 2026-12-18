@@ -70,11 +70,13 @@ Pablo. It is project-independent and meant to be reused as-is in future projects
 
 **TODO + Weather Planner**: a multi-user web app with a prioritised TODO list next to a weather forecast
 (location search with autocomplete; filters for Today / 3 days / 1 week), so users can plan outdoor chores.
-See `README.md` for features, the planned API and the roadmap.
+See `README.md` for features, the API and the roadmap.
 
-**Current state:** Phases 1–5 are done: the backend is complete (JWT auth in `accounts`, tasks CRUD in `tasks`,
-cached Open-Meteo proxy in `weather`) and the frontend has auth, the full TODO UI and the weather panel with its
-24-hour day card. Next: Phase 6 (production compose/Nginx, Postman, polish).
+**Current state:** feature-complete at **v1.0.0** (Phases 1–6 done). The backend has JWT auth (`accounts`), tasks
+CRUD (`tasks`) and the cached Open-Meteo proxy (`weather`); the frontend has auth, the TODO UI with the details
+modal, the weather panel with its 24-hour day card, and rain warnings. Deployment is **local only**: anyone clones
+the repo and runs the Docker Compose stack (dev or production). No further phases are planned; new work is
+feature/fix branches and `vX.Y.Z` releases.
 Keep the *Commands* section accurate. Do not document commands that don't work yet.
 
 ## Role
@@ -232,7 +234,7 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   completed task unless the request sets `is_completed: false`; deleting is always allowed. The UI reflects this
   (edit disabled) but never replaces the API rule.
 - **Token storage** (Pablo's decision): access token in memory only, refresh token in `localStorage`. Don't move tokens
-  (e.g. to `httpOnly` cookies, planned for Phase 6) without Pablo's approval.
+  (e.g. to `httpOnly` cookies, a possible future hardening) without Pablo's approval.
 - **No native browser dialogs** (`window.confirm`, `alert`, `prompt`): browsers can block or auto-dismiss them, which
   broke deleting once. Use in-app UI (e.g. the inline delete confirmation, or a `<dialog>` element like the details
   modal).
@@ -248,8 +250,9 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
 
 ## Delivery phases
 
-The phase list and its status live in `README.md` → *Roadmap* (Phase 6 adds the Postman collection in `docs/postman/`).
-Each phase runs on its own `feature/*` branch (or several) from `develop`, and ends with the README updated.
+The phase list and its status live in `README.md` → *Roadmap*. All phases are done; there is no Phase 7 (Pablo
+decided to stay with local Docker Compose deployment). New work runs on its own `feature/*`/`fix/*` branch from
+`develop`, updates the README, and ships in a release (`develop → qa → main`, tag `vX.Y.Z`).
 
 ## Commands
 
