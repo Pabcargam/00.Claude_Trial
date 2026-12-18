@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PencilIcon, TrashIcon } from '../../components/icons'
 import { formatDate } from './dates'
 import { PRIORITIES } from './priority'
+import TaskDetails from './TaskDetails'
 import { OutdoorBadge, PriorityBadge, RainTag } from './TaskTags'
 import styles from './Tasks.module.css'
 import { useDeleteTask, useUpdateTask } from './useTasks'
@@ -16,11 +17,15 @@ function draftFrom(task) {
   }
 }
 
-/** `rain`: { level, probability } when this outdoor task is due on a rainy day. */
-export default function TaskItem({ task, rain }) {
+/**
+ * `rain`: { level, probability } when this outdoor task is due on a rainy day.
+ * `weather`: { place, day } when it's an outdoor task due on a forecast day (for the details modal).
+ */
+export default function TaskItem({ task, rain, weather }) {
   // 'view' | 'edit' | 'confirm-delete'. The delete confirmation is in-app on purpose:
   // native window.confirm() can be blocked or auto-dismissed by the browser.
   const [mode, setMode] = useState('view')
+  const [showDetails, setShowDetails] = useState(false)
   const [draft, setDraft] = useState(() => draftFrom(task))
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
@@ -123,7 +128,21 @@ export default function TaskItem({ task, rain }) {
           action icons keep the same position in every row (outdoor or not). */}
       <div className={styles.main}>
         <div className={styles.text}>
-          <span className={styles.title}>{task.title}</span>
+          {/* The title opens the details modal (a real button, so it works from the keyboard). */}
+          <button
+            type="button"
+            className={styles.titleButton}
+            aria-haspopup="dialog"
+            onClick={() => setShowDetails(true)}
+          >
+            <span className={styles.title}>{task.title}</span>
+            {task.description && (
+              <span className={styles.descriptionMark}>
+                <span aria-hidden="true"> 📝</span>
+                <span className={styles.visuallyHidden}> (has a description)</span>
+              </span>
+            )}
+          </button>
           <span className={styles.tags}>
             <PriorityBadge priority={task.priority} />
             {task.due_date && <span className={styles.meta}>Due {formatDate(task.due_date)}</span>}
@@ -184,6 +203,14 @@ export default function TaskItem({ task, rain }) {
             Keep
           </button>
         </div>
+      )}
+
+      {showDetails && (
+        <TaskDetails
+          task={task}
+          weather={weather && { ...weather, rain }}
+          onClose={() => setShowDetails(false)}
+        />
       )}
     </li>
   )

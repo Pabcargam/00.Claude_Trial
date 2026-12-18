@@ -195,6 +195,147 @@
   gap: 0.4rem;
 }
 
+/* The title is a button that opens the details modal: reset the global button look. */
+.titleButton {
+  flex: 1 1 8rem;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.titleButton:hover .title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.descriptionMark {
+  font-size: 0.85rem;
+}
+
+/* Read by screen readers, not shown. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Task details modal (a <dialog>): the app's own surface, border and colour tokens. */
+.dialog {
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dialogHeader h2 {
+  overflow-wrap: anywhere;
+}
+
+.dialogClose {
+  flex: 0 0 auto;
+  width: 2.4rem;
+  padding: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.description,
+.noDescription {
+  margin: 0.75rem 0 0;
+  white-space: pre-wrap; /* keep the user's line breaks */
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--text-h);
+}
+
+.noDescription {
+  font-style: italic;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem 1.25rem;
+  margin: 1.1rem 0;
+}
+
+.detail {
+  min-width: 0;
+}
+
+.detailWide {
+  grid-column: 1 / -1;
+}
+
+/* Icon + label with a real gap (a plain space next to an emoji looks glued on). */
+.detail dt {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.descriptionIcon {
+  margin-right: 0.35rem;
+}
+
+.detail dd {
+  margin: 0.2rem 0 0;
+  color: var(--text-h);
+}
+
+.weatherLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Phones: the modal becomes a full-screen sheet with the details in one column. */
+@media (max-width: 600px) {
+  .dialog {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .details {
+    grid-template-columns: 1fr;
+  }
+}
+
 .done .title {
   text-decoration: line-through;
   color: var(--text);
