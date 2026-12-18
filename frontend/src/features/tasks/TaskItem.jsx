@@ -1,18 +1,10 @@
 import { useState } from 'react'
 import { PencilIcon, TrashIcon } from '../../components/icons'
-import { RAIN_LEVELS } from '../weather/rain'
-import { PRIORITIES, priorityLabel } from './priority'
+import { formatDate } from './dates'
+import { PRIORITIES } from './priority'
+import { OutdoorBadge, PriorityBadge, RainTag } from './TaskTags'
 import styles from './Tasks.module.css'
 import { useDeleteTask, useUpdateTask } from './useTasks'
-
-function formatDate(isoDate) {
-  // Parse as a local calendar date (not UTC midnight) so the day never shifts.
-  const [year, month, day] = isoDate.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-  })
-}
 
 function draftFrom(task) {
   return {
@@ -21,21 +13,6 @@ function draftFrom(task) {
     due_date: task.due_date ?? '',
     is_outdoor: task.is_outdoor,
   }
-}
-
-const RAIN_CLASS = { possible: styles.rainPossible, likely: styles.rainLikely }
-
-/** Rain warning for an outdoor task's due date: level word + chance, never colour alone. */
-function RainTag({ level, probability }) {
-  const { label, emoji } = RAIN_LEVELS[level]
-  return (
-    <span
-      className={`${styles.rainTag} ${RAIN_CLASS[level]}`}
-      title={`${label} on the due date (${probability}% chance)`}
-    >
-      <span aria-hidden="true">{emoji}</span> {label} · {probability}%
-    </span>
-  )
 }
 
 /** `rain`: { level, probability } when this outdoor task is due on a rainy day. */
@@ -111,12 +88,6 @@ export default function TaskItem({ task, rain }) {
     )
   }
 
-  const outdoorBadge = (
-    <span className={styles.outdoorBadge}>
-      <span aria-hidden="true">🌤</span> Outdoor
-    </span>
-  )
-
   const classes = [
     styles.item,
     task.is_completed && styles.done,
@@ -140,17 +111,15 @@ export default function TaskItem({ task, rain }) {
         <div className={styles.text}>
           <span className={styles.title}>{task.title}</span>
           <span className={styles.tags}>
-            <span className={`${styles.badge} ${styles[task.priority.toLowerCase()]}`}>
-              {priorityLabel(task.priority)}
-            </span>
+            <PriorityBadge priority={task.priority} />
             {task.due_date && <span className={styles.meta}>Due {formatDate(task.due_date)}</span>}
-            {task.is_outdoor && !rain && outdoorBadge}
+            {task.is_outdoor && !rain && <OutdoorBadge />}
           </span>
         </div>
         {/* Outdoor + rain warning: stacked in their own column, centred on title and tags. */}
         {rain && (
           <span className={styles.tagStack}>
-            {outdoorBadge}
+            <OutdoorBadge />
             <RainTag {...rain} />
           </span>
         )}
