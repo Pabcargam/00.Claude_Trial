@@ -359,9 +359,10 @@ published, on port 8080 by default; it runs alongside the dev stack without clas
    ```bash
    cp .env.prod.example .env.prod
    ```
-2. In `.env.prod`, set the two required secrets. `DJANGO_SECRET_KEY` can be generated with
-   `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`; `POSTGRES_PASSWORD` is any strong value.
-   The stack refuses to start without them. `.env.prod` is git-ignored: never commit it.
+2. In `.env.prod`, replace the two `change-me` placeholders with real secrets. `DJANGO_SECRET_KEY` can be
+   generated with `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`; `POSTGRES_PASSWORD` is any
+   strong value. The stack refuses to start if either is empty, but it can't tell a placeholder from a real
+   secret, so don't skip this step. `.env.prod` is git-ignored: never commit it.
 3. Build and start it (`--wait` returns once every service is healthy):
    ```bash
    docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
