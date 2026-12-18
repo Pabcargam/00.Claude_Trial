@@ -6,33 +6,30 @@ import LocationSearch from './LocationSearch'
 import { useForecast } from './useWeather'
 import styles from './Weather.module.css'
 
-/** The weather card: location search, then the forecast of the picked place. */
-export default function WeatherPanel({
-  location,
-  onSelectLocation,
-  days,
-  onChangeDays,
-  selectedDate,
-  onSelectDate,
-}) {
+/**
+ * The weather card: location search, then the forecast of the picked place.
+ * `selection` is the dashboard's `useWeatherSelection()` (place, range and open day).
+ */
+export default function WeatherPanel({ selection }) {
+  const { location, selectLocation, days, setDays, selectedDate, setSelectedDate } = selection
   const forecast = useForecast(location)
   const outdoorByDate = useOpenOutdoorTasksByDate({ enabled: Boolean(location) })
 
   return (
     <section className="card" aria-labelledby="weather-heading">
       <h2 id="weather-heading">Weather</h2>
-      <LocationSearch onSelect={onSelectLocation} />
+      <LocationSearch onSelect={selectLocation} />
       {location ? (
         <>
           <div className={styles.toolbar}>
             <p className={styles.place}>{placeLabel(location)}</p>
-            <ForecastFilters days={days} onChange={onChangeDays} />
+            <ForecastFilters days={days} onChange={setDays} />
           </div>
           <Forecast
             query={forecast}
             days={days}
             selectedDate={selectedDate}
-            onSelectDate={onSelectDate}
+            onSelectDate={setSelectedDate}
             outdoorByDate={outdoorByDate}
           />
         </>
