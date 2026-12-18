@@ -70,7 +70,7 @@ export function Stat({ emoji, label, children }) {
   return (
     <span>
       <span aria-hidden="true">{emoji} </span>
-      <span className={styles.visuallyHidden}>{label} </span>
+      <span className="visually-hidden">{label} </span>
       {children}
     </span>
   )

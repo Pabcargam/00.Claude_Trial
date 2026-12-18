@@ -19,7 +19,7 @@ export default function WeatherPanel({
   const outdoorByDate = useOpenOutdoorTasksByDate({ enabled: Boolean(location) })
 
   return (
-    <section className={styles.panel} aria-labelledby="weather-heading">
+    <section className="card" aria-labelledby="weather-heading">
       <h2 id="weather-heading">Weather</h2>
       <LocationSearch onSelect={onSelectLocation} />
       {location ? (

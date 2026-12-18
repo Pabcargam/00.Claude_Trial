@@ -6,16 +6,6 @@
   min-width: 0;
 }
 
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
 .count {
   font-weight: normal;
   color: var(--text);
@@ -216,16 +206,6 @@
   font-size: 0.85rem;
 }
 
-/* Read by screen readers, not shown. */
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Task details modal (a <dialog>): the app's own surface, border and colour tokens. */
 .dialog {
   width: min(34rem, calc(100% - 2rem));
@@ -250,14 +230,6 @@
 
 .dialogHeader h2 {
   overflow-wrap: anywhere;
-}
-
-.dialogClose {
-  flex: 0 0 auto;
-  width: 2.4rem;
-  padding: 0;
-  font-size: 1.4rem;
-  line-height: 1;
 }
 
 .description,

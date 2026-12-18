@@ -36,7 +36,7 @@ export default function TaskForm() {
   }
 
   return (
-    <section className={styles.panel} aria-labelledby={`${id}-heading`}>
+    <section className="card" aria-labelledby={`${id}-heading`}>
       <h2 id={`${id}-heading`}>New task</h2>
       <form className={styles.addForm} onSubmit={handleSubmit} aria-labelledby={`${id}-heading`}>
         <div className={`${styles.field} ${styles.fullWidth}`}>

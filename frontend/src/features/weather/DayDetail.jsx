@@ -57,7 +57,7 @@ export default function DayDetail({ location, days, date, onClose }) {
           {/* Paging for mouse users; hidden on phones, where you swipe. */}
           <button
             type="button"
-            className={`${styles.square} ${styles.pager}`}
+            className={`icon-square ${styles.pager}`}
             aria-label="Earlier hours"
             disabled={!canBack}
             onClick={() => page(-1)}
@@ -66,7 +66,7 @@ export default function DayDetail({ location, days, date, onClose }) {
           </button>
           <button
             type="button"
-            className={`${styles.square} ${styles.pager}`}
+            className={`icon-square ${styles.pager}`}
             aria-label="Later hours"
             disabled={!canForward}
             onClick={() => page(1)}
@@ -75,7 +75,7 @@ export default function DayDetail({ location, days, date, onClose }) {
           </button>
           <button
             type="button"
-            className={styles.square}
+            className="icon-square"
             aria-label="Close day details"
             onClick={onClose}
           >

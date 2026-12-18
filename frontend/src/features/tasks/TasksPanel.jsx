@@ -35,7 +35,7 @@ export default function TasksPanel({ location = null }) {
     <div className={styles.column}>
       <TaskForm />
 
-      <section className={styles.panel} aria-labelledby="tasks-heading">
+      <section className="card" aria-labelledby="tasks-heading">
         <h2 id="tasks-heading">
           Your tasks
           {tasks.data ? (
