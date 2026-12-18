@@ -5,6 +5,8 @@
   --surface: #ffffff;
   --border: #e5e7eb;
   --accent: #2563eb;
+  /* Text on the accent colour (primary buttons, pressed toggles): white on this blue is 5.2:1. */
+  --on-accent: #ffffff;
   --ok: #15803d;
   --warn: #b45309;
   --error: #b91c1c;
@@ -28,6 +30,8 @@
     --surface: #1a1d24;
     --border: #2e303a;
     --accent: #60a5fa;
+    /* The dark-mode accent is light: white on it is only 2.5:1, dark navy is ~7.6:1 (WCAG AA). */
+    --on-accent: #0b1220;
     --ok: #4ade80;
     --warn: #fbbf24;
     --error: #f87171;
@@ -125,7 +129,7 @@ button:disabled {
 button.primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 button.danger {
@@ -153,5 +157,5 @@ button.danger {
 .segmented button[aria-pressed='true'] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }

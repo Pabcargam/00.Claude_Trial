@@ -266,7 +266,7 @@
 
 .option[aria-selected='true'] {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .searchStatus {
