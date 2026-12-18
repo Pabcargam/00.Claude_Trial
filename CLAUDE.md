@@ -177,6 +177,10 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   confirm-delete. Completed tasks have edit disabled; delete always works. Hooks in `useTasks.js` invalidate
   `['tasks']` after writes, and the list keeps the server's order. Inputs, selects and buttons share one height
   (`index.css`, which also holds the shared `.segmented` toggle style).
+  The title is a button opening `TaskDetails` (read-only modal on an HTML `<dialog>`; full-screen ≤ 600px). The row and
+  the modal share `TaskTags.jsx` (`PriorityBadge`, `OutdoorBadge`, `RainTag`) and `dates.js`, so they always match:
+  don't restyle a tag in one place only. jsdom has no `showModal()`/`close()`: the modal falls back to the `open`
+  attribute, `autoFocus` puts focus on × in both, and Esc is handled explicitly.
 - **Frontend weather** (`src/features/weather/`): the selection (location, range in days, open day) lives in the
   dashboard via `useWeatherSelection`, because two cards share it: `WeatherPanel` (combobox `LocationSearch`,
   `ForecastFilters`, `ForecastList` whose day rows are `aria-pressed` toggles) and `DayDetail`, the full-width
@@ -204,6 +208,10 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   `src/test/setup.js` resets the fake API, the tokens and `localStorage` after every test, and lets async queries
   wait up to 3 s (debounce + request on slow CI). Unhandled requests fail the test. Query `option`s inside the
   `Locations` listbox: the priority `<select>`s have options too.
+- **Accessibility checks (axe 4.14):** `src/a11y.test.jsx` scans every screen with `expectNoA11yViolations()`
+  (`src/test/axe.js`; contrast off, jsdom has no colours; oxlint knows it as an assertion). `e2e/a11y.e2e.js` scans
+  in a real browser in light and dark mode, contrast included. New screens or states get a scan in both. E2E test
+  passwords must not resemble the email: Django's validator rejects them.
 
 ### Key design rules
 - **The frontend never calls Open-Meteo directly.** The `weather` app proxies it, normalises the response and caches it
@@ -226,7 +234,11 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
 - **Token storage** (Pablo's decision): access token in memory only, refresh token in `localStorage`. Don't move tokens
   (e.g. to `httpOnly` cookies, planned for Phase 6) without Pablo's approval.
 - **No native browser dialogs** (`window.confirm`, `alert`, `prompt`): browsers can block or auto-dismiss them, which
-  broke deleting once. Use in-app UI (e.g. the inline delete confirmation).
+  broke deleting once. Use in-app UI (e.g. the inline delete confirmation, or a `<dialog>` element like the details
+  modal).
+- **Text on the accent colour uses `--on-accent`**, never `#fff`: the dark-mode accent is light, and white on it failed
+  WCAG AA (2.54:1).
+- **Pending major updates** (left for Pablo's review): gunicorn 27, `@testing-library/jest-dom` 8, `msw` 3.
 - **`src/test/fakeApi.js` mirrors the backend contract.** Any backend change to endpoints, validation or ordering
   updates the fake in the same branch, or the frontend tests drift from reality. The same goes for the Postman
   collection (`docs/postman/`): new or changed endpoints update it too, and it must still pass with Newman.
