@@ -138,9 +138,14 @@ describe('authentication', () => {
     expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument()
   })
 
-  it('redirects unknown URLs home', async () => {
+  it('shows a not-found page for unknown URLs, with a way back', async () => {
+    const user = userEvent.setup()
     renderApp({ route: '/does/not/exist' })
 
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(screen.getByText('/does/not/exist')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Go to your tasks' }))
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
   })
 
