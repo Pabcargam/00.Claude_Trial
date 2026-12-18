@@ -5,6 +5,8 @@
   --surface: #ffffff;
   --border: #e5e7eb;
   --accent: #2563eb;
+  /* Text on the accent colour (primary buttons, pressed toggles): white on this blue is 5.2:1. */
+  --on-accent: #ffffff;
   --ok: #15803d;
   --warn: #b45309;
   --error: #b91c1c;
@@ -28,6 +30,8 @@
     --surface: #1a1d24;
     --border: #2e303a;
     --accent: #60a5fa;
+    /* The dark-mode accent is light: white on it is only 2.5:1, dark navy is ~7.6:1 (WCAG AA). */
+    --on-accent: #0b1220;
     --ok: #4ade80;
     --warn: #fbbf24;
     --error: #f87171;
@@ -44,6 +48,39 @@ body {
   margin: 0;
 }
 
+/* Shared utilities, used as plain class names (or `composes: card from global` in a module). */
+
+/* A dashboard card: the task cards, the weather card and the 24-hour day card. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* Read by screen readers, not shown (e.g. labels for 💧 / 💨 and the 📝 marker). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ‹ › × : square icon buttons, the same height as every other control. */
+.icon-square {
+  flex: none;
+  width: 2.4rem;
+  padding: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
 h1,
 h2 {
   color: var(--text-h);
@@ -56,6 +93,7 @@ a {
 
 input,
 select,
+textarea,
 button {
   font: inherit;
   color: inherit;
@@ -70,11 +108,18 @@ button {
 }
 
 input,
-select {
+select,
+textarea {
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg);
+}
+
+/* Text areas keep the look of inputs but not their fixed height: they grow, resizable vertically. */
+textarea {
+  min-height: 3.6rem;
+  resize: vertical;
 }
 
 /* The native arrow sits against the border and padding can't move it, so draw our own
@@ -91,6 +136,7 @@ select {
 
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -116,7 +162,7 @@ button:disabled {
 button.primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 button.danger {
@@ -144,5 +190,5 @@ button.danger {
 .segmented button[aria-pressed='true'] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }

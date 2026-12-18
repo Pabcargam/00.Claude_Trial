@@ -70,11 +70,13 @@ Pablo. It is project-independent and meant to be reused as-is in future projects
 
 **TODO + Weather Planner**: a multi-user web app with a prioritised TODO list next to a weather forecast
 (location search with autocomplete; filters for Today / 3 days / 1 week), so users can plan outdoor chores.
-See `README.md` for features, the planned API and the roadmap.
+See `README.md` for features, the API and the roadmap.
 
-**Current state:** Phases 1–5 are done: the backend is complete (JWT auth in `accounts`, tasks CRUD in `tasks`,
-cached Open-Meteo proxy in `weather`) and the frontend has auth, the full TODO UI and the weather panel with its
-24-hour day card. Next: Phase 6 (production compose/Nginx, Postman, polish).
+**Current state:** feature-complete at **v1.0.0** (Phases 1–6 done). The backend has JWT auth (`accounts`), tasks
+CRUD (`tasks`) and the cached Open-Meteo proxy (`weather`); the frontend has auth, the TODO UI with the details
+modal, the weather panel with its 24-hour day card, and rain warnings. Deployment is **local only**: anyone clones
+the repo and runs the Docker Compose stack (dev or production). No further phases are planned; new work is
+feature/fix branches and `vX.Y.Z` releases.
 Keep the *Commands* section accurate. Do not document commands that don't work yet.
 
 ## Role
@@ -133,6 +135,19 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   (django-environ). `base.py` *requires* `DJANGO_SECRET_KEY`, `DATABASE_URL` and `REDIS_URL`. `test.py` sets defaults for them
   (SQLite in memory, local-memory cache) so `pytest` runs with no services; CI sets `DATABASE_URL` to PostgreSQL.
   `manage.py` defaults to `dev`, `wsgi`/`asgi` to `prod`.
+- **Production stack** (`docker-compose.prod.yml`, project `todo-weather-prod`): `web` (`frontend` image, `prod`
+  target: Vite build served by `nginx:1.30-alpine`, config in `frontend/nginx/`) is the only published port and
+  proxies `/api`, `/admin` and `/static` to `backend` (gunicorn, migrates on start). WhiteNoise serves Django's
+  static files and is enabled **only in `prod.py`**: in base it warns about the missing `staticfiles/` and, with
+  `filterwarnings = error`, fails every test. `prod.py` defaults are strict HTTPS; plain-HTTP deployments set
+  `DJANGO_SECURE_SSL_REDIRECT=false`, `DJANGO_SECURE_HSTS_SECONDS=0`, `DJANGO_SECURE_COOKIES=false`. Keep
+  `localhost` in `DJANGO_ALLOWED_HOSTS`: the backend health check uses it. Nginx adds security headers only to
+  what it serves itself (Django sets its own), via `snippets/security-headers.conf` included per location.
+- **End-to-end smoke tests** (`frontend/e2e/*.e2e.js`, Playwright, `frontend/playwright.config.js`): a real browser
+  against the prod stack (`BASE_URL`, default `http://localhost:8080`); Vitest excludes `e2e/`. CI's `smoke` job
+  runs them **only on PRs into `qa`/`main`** (that is `qa`'s purpose), with throwaway secrets. Task checkboxes follow
+  the server, so use `click()` + `expect(...).toBeChecked()`, not `check()`; scope new-task fields to
+  `getByRole('form', { name: 'New task' })` (the list has its own "Filter by priority" select).
 - **`AUTH_USER_MODEL = "accounts.User"`**: email is the login (no username).
   `UserManager.normalize_email` lowercases the whole email and `get_by_natural_key` uses `iexact`.
 - **Auth:** JWT is the only authentication class. Throttling is opt-in per view through `throttle_scope`
@@ -164,6 +179,10 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   confirm-delete. Completed tasks have edit disabled; delete always works. Hooks in `useTasks.js` invalidate
   `['tasks']` after writes, and the list keeps the server's order. Inputs, selects and buttons share one height
   (`index.css`, which also holds the shared `.segmented` toggle style).
+  The title is a button opening `TaskDetails` (read-only modal on an HTML `<dialog>`; full-screen ≤ 600px). The row and
+  the modal share `TaskTags.jsx` (`PriorityBadge`, `OutdoorBadge`, `RainTag`) and `dates.js`, so they always match:
+  don't restyle a tag in one place only. jsdom has no `showModal()`/`close()`: the modal falls back to the `open`
+  attribute, `autoFocus` puts focus on × in both, and Esc is handled explicitly.
 - **Frontend weather** (`src/features/weather/`): the selection (location, range in days, open day) lives in the
   dashboard via `useWeatherSelection`, because two cards share it: `WeatherPanel` (combobox `LocationSearch`,
   `ForecastFilters`, `ForecastList` whose day rows are `aria-pressed` toggles) and `DayDetail`, the full-width
@@ -180,8 +199,9 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   Daily rows always use day icons.
 - **Frontend rain warnings** (Pablo's rules, in `src/features/weather/rain.js`): `rainLevel(probability)` is
   `'possible'` from 30%, `'likely'` from 60%. `TasksPanel` gets the weather panel's `location` and uses
-  `useRainWarnings(location)` (rainy days of all 7 forecast days, same forecast query) to tag **open outdoor tasks
-  with a due date**; each tag shows the level word, not just a colour. `WeatherPanel` uses
+  `useTaskWeather(location)` (all 7 forecast days, same forecast query): `forTask(task)` gives `rain` to tag **open
+  outdoor tasks with a due date** and `weather` (place + day) for the details modal; each tag shows the level
+  word, not just a colour. `WeatherPanel` uses
   `useOpenOutdoorTasksByDate` (`['tasks', open filters]` key, so task writes refresh it) to add "N outdoor tasks
   due" to rainy day rows. No place picked = no warnings; there are no per-task locations.
 - **Frontend tests** run the whole app (`renderApp({ route })` in `src/test/utils.jsx`) against
@@ -191,6 +211,10 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   `src/test/setup.js` resets the fake API, the tokens and `localStorage` after every test, and lets async queries
   wait up to 3 s (debounce + request on slow CI). Unhandled requests fail the test. Query `option`s inside the
   `Locations` listbox: the priority `<select>`s have options too.
+- **Accessibility checks (axe 4.14):** `src/a11y.test.jsx` scans every screen with `expectNoA11yViolations()`
+  (`src/test/axe.js`; contrast off, jsdom has no colours; oxlint knows it as an assertion). `e2e/a11y.e2e.js` scans
+  in a real browser in light and dark mode, contrast included. New screens or states get a scan in both. E2E test
+  passwords must not resemble the email: Django's validator rejects them.
 
 ### Key design rules
 - **The frontend never calls Open-Meteo directly.** The `weather` app proxies it, normalises the response and caches it
@@ -211,19 +235,25 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   completed task unless the request sets `is_completed: false`; deleting is always allowed. The UI reflects this
   (edit disabled) but never replaces the API rule.
 - **Token storage** (Pablo's decision): access token in memory only, refresh token in `localStorage`. Don't move tokens
-  (e.g. to `httpOnly` cookies, planned for Phase 6) without Pablo's approval.
+  (e.g. to `httpOnly` cookies, a possible future hardening) without Pablo's approval.
 - **No native browser dialogs** (`window.confirm`, `alert`, `prompt`): browsers can block or auto-dismiss them, which
-  broke deleting once. Use in-app UI (e.g. the inline delete confirmation).
+  broke deleting once. Use in-app UI (e.g. the inline delete confirmation, or a `<dialog>` element like the details
+  modal).
+- **Text on the accent colour uses `--on-accent`**, never `#fff`: the dark-mode accent is light, and white on it failed
+  WCAG AA (2.54:1).
+- **Pending major updates** (left for Pablo's review): gunicorn 27, `@testing-library/jest-dom` 8, `msw` 3.
 - **`src/test/fakeApi.js` mirrors the backend contract.** Any backend change to endpoints, validation or ordering
-  updates the fake in the same branch, or the frontend tests drift from reality.
+  updates the fake in the same branch, or the frontend tests drift from reality. The same goes for the Postman
+  collection (`docs/postman/`): new or changed endpoints update it too, and it must still pass with Newman.
 - **API schema:** every new view gets `extend_schema` where the schema can't be inferred. `check --deploy` must stay
   warning-free (drf-spectacular warnings count).
 - API is versioned under `/api/v1/`. DRF throttling applies to the auth and weather endpoints.
 
 ## Delivery phases
 
-The phase list and its status live in `README.md` → *Roadmap* (Phase 6 adds the Postman collection in `docs/postman/`).
-Each phase runs on its own `feature/*` branch (or several) from `develop`, and ends with the README updated.
+The phase list and its status live in `README.md` → *Roadmap*. All phases are done; there is no Phase 7 (Pablo
+decided to stay with local Docker Compose deployment). New work runs on its own `feature/*`/`fix/*` branch from
+`develop`, updates the README, and ships in a release (`develop → qa → main`, tag `vX.Y.Z`).
 
 ## Commands
 
@@ -232,6 +262,13 @@ docker compose up --build                 # full stack: frontend :5173, API :800
 docker compose exec backend python manage.py <cmd>   # migrate, createsuperuser, makemigrations...
 docker compose up -d --build -V frontend  # after frontend dependency changes (-V renews the node_modules volume)
 docker compose exec db psql -U todo -d todo_weather -c "SELECT * FROM tasks_task;"   # check data in PostgreSQL
+
+# Production stack (Nginx :8080 → gunicorn); needs .env.prod (template: .env.prod.example)
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
+docker compose -f docker-compose.prod.yml --env-file .env.prod down
+
+# Postman collection against the prod stack (throwaway account; Newman via npx, not a project dependency)
+npx newman run docs/postman/todo-weather.postman_collection.json -e docs/postman/prod-stack.postman_environment.json --env-var email=newman@example.test --env-var password=Some-Pa55word
 ```
 
 Backend (run from `backend/`, venv at `backend/.venv`, Python 3.12):
@@ -250,6 +287,7 @@ npm test                                           # Vitest once; npm run test:w
 npx vitest run src/features/tasks/TasksPanel.test.jsx  # single file
 npm run coverage                                   # thresholds 90%
 npm run lint && npm run format:check && npm run build
+npm run test:e2e                                   # Playwright smoke tests; needs the prod stack on :8080
 ```
 
 Before committing: `backend/.venv/bin/pre-commit run --all-files`. CI (`.github/workflows/ci.yml`) runs the same checks plus

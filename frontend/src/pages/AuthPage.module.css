@@ -34,3 +34,13 @@
   font-size: 0.9rem;
   text-align: center;
 }
+
+/* The not-found page's way back, styled like the primary button. */
+.homeLink {
+  align-self: center;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+}

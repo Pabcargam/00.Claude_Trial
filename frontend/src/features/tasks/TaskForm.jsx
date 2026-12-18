@@ -4,7 +4,13 @@ import { DEFAULT_PRIORITY, PRIORITIES } from './priority'
 import styles from './Tasks.module.css'
 import { useCreateTask } from './useTasks'
 
-const EMPTY = { title: '', priority: DEFAULT_PRIORITY, due_date: '', is_outdoor: false }
+const EMPTY = {
+  title: '',
+  description: '',
+  priority: DEFAULT_PRIORITY,
+  due_date: '',
+  is_outdoor: false,
+}
 
 /** "New task" card: creating tasks is kept apart from filtering them (see TasksPanel). */
 export default function TaskForm() {
@@ -20,12 +26,17 @@ export default function TaskForm() {
 
   function handleSubmit(event) {
     event.preventDefault()
-    const payload = { ...task, title: task.title.trim(), due_date: task.due_date || null }
+    const payload = {
+      ...task,
+      title: task.title.trim(),
+      description: task.description.trim(),
+      due_date: task.due_date || null,
+    }
     createTask.mutate(payload, { onSuccess: () => setTask(EMPTY) })
   }
 
   return (
-    <section className={styles.panel} aria-labelledby={`${id}-heading`}>
+    <section className="card" aria-labelledby={`${id}-heading`}>
       <h2 id={`${id}-heading`}>New task</h2>
       <form className={styles.addForm} onSubmit={handleSubmit} aria-labelledby={`${id}-heading`}>
         <div className={`${styles.field} ${styles.fullWidth}`}>
@@ -36,6 +47,16 @@ export default function TaskForm() {
             maxLength={200}
             value={task.title}
             onChange={set('title')}
+          />
+        </div>
+        <div className={`${styles.field} ${styles.fullWidth}`}>
+          <label htmlFor={`${id}-description`}>Description (optional)</label>
+          <textarea
+            id={`${id}-description`}
+            rows={2}
+            placeholder="Details, materials, notes…"
+            value={task.description}
+            onChange={set('description')}
           />
         </div>
         <div className={styles.field}>

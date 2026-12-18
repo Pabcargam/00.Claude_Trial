@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { useRainWarnings } from '../weather/useWeather'
+import { useTaskWeather } from '../weather/useWeather'
 import TaskFilters from './TaskFilters'
 import TaskForm from './TaskForm'
 import TaskItem from './TaskItem'
@@ -14,10 +14,7 @@ export default function TasksPanel({ location = null }) {
   const [filters, setFilters] = useState(NO_FILTERS)
   const search = useDebouncedValue(filters.search)
   const tasks = useTasks({ ...filters, search })
-  const rain = useRainWarnings(location)
-  // Only open outdoor tasks can be rained on: done ones are done.
-  const rainFor = (task) =>
-    task.is_outdoor && !task.is_completed && task.due_date ? rain.get(task.due_date) : undefined
+  const weatherFor = useTaskWeather(location) // the weather card's cached forecast: no extra request
   const filtered = filters.status !== 'all' || filters.priority || search.trim()
 
   // Two cards: creating a task and browsing/filtering tasks are separate jobs, so their
@@ -26,7 +23,7 @@ export default function TasksPanel({ location = null }) {
     <div className={styles.column}>
       <TaskForm />
 
-      <section className={styles.panel} aria-labelledby="tasks-heading">
+      <section className="card" aria-labelledby="tasks-heading">
         <h2 id="tasks-heading">
           Your tasks
           {tasks.data ? (
@@ -60,7 +57,7 @@ export default function TasksPanel({ location = null }) {
         {tasks.data?.length > 0 && (
           <ul className={styles.list}>
             {tasks.data.map((task) => (
-              <TaskItem key={task.id} task={task} rain={rainFor(task)} />
+              <TaskItem key={task.id} task={task} {...weatherFor(task)} />
             ))}
           </ul>
         )}

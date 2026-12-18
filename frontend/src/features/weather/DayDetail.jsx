@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useHorizontalPager } from '../../hooks/useHorizontalPager'
-import { Stat } from './ForecastList'
 import { degrees, longDate, percent, weatherEmoji } from './format'
+import Stat from './Stat'
 import { useForecast } from './useWeather'
 import styles from './Weather.module.css'
 
@@ -57,7 +57,7 @@ export default function DayDetail({ location, days, date, onClose }) {
           {/* Paging for mouse users; hidden on phones, where you swipe. */}
           <button
             type="button"
-            className={`${styles.square} ${styles.pager}`}
+            className={`icon-square ${styles.pager}`}
             aria-label="Earlier hours"
             disabled={!canBack}
             onClick={() => page(-1)}
@@ -66,7 +66,7 @@ export default function DayDetail({ location, days, date, onClose }) {
           </button>
           <button
             type="button"
-            className={`${styles.square} ${styles.pager}`}
+            className={`icon-square ${styles.pager}`}
             aria-label="Later hours"
             disabled={!canForward}
             onClick={() => page(1)}
@@ -75,7 +75,7 @@ export default function DayDetail({ location, days, date, onClose }) {
           </button>
           <button
             type="button"
-            className={styles.square}
+            className="icon-square"
             aria-label="Close day details"
             onClick={onClose}
           >
@@ -83,7 +83,8 @@ export default function DayDetail({ location, days, date, onClose }) {
           </button>
         </div>
       </div>
-      <ol ref={setHoursStrip} className={styles.hours} aria-label="Hourly forecast">
+      {/* Focusable, so keyboard users can reach the strip and scroll it with the arrow keys. */}
+      <ol ref={setHoursStrip} className={styles.hours} aria-label="Hourly forecast" tabIndex={0}>
         {hours.map((hour, index) => (
           <li
             key={hour.time}

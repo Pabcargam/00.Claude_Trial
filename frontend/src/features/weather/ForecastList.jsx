@@ -1,4 +1,5 @@
 import { dayLabel, degrees, percent, weatherEmoji } from './format'
+import Stat from './Stat'
 import { rainLevel } from './rain'
 import styles from './Weather.module.css'
 
@@ -62,16 +63,5 @@ export default function ForecastList({
         )
       })}
     </ul>
-  )
-}
-
-/** "💧 40%" on screen, "Rain chance 40%" for screen readers. */
-export function Stat({ emoji, label, children }) {
-  return (
-    <span>
-      <span aria-hidden="true">{emoji} </span>
-      <span className={styles.visuallyHidden}>{label} </span>
-      {children}
-    </span>
   )
 }
