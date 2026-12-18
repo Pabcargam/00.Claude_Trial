@@ -9,6 +9,7 @@ import { useDeleteTask, useUpdateTask } from './useTasks'
 function draftFrom(task) {
   return {
     title: task.title,
+    description: task.description ?? '',
     priority: task.priority,
     due_date: task.due_date ?? '',
     is_outdoor: task.is_outdoor,
@@ -37,7 +38,12 @@ export default function TaskItem({ task, rain }) {
 
   function save(event) {
     event.preventDefault()
-    const changes = { ...draft, title: draft.title.trim(), due_date: draft.due_date || null }
+    const changes = {
+      ...draft,
+      title: draft.title.trim(),
+      description: draft.description.trim(),
+      due_date: draft.due_date || null,
+    }
     updateTask.mutate({ id: task.id, changes }, { onSuccess: () => setMode('view') })
   }
 
@@ -77,6 +83,14 @@ export default function TaskItem({ task, rain }) {
             />
             <span aria-hidden="true">🌤</span> Outdoor
           </label>
+          <textarea
+            className={styles.fullRow}
+            aria-label="Task description"
+            rows={2}
+            placeholder="Description (optional)"
+            value={draft.description}
+            onChange={setField('description')}
+          />
           <button type="submit" className="primary" disabled={!draft.title.trim() || busy}>
             Save
           </button>

@@ -56,6 +56,7 @@ a {
 
 input,
 select,
+textarea,
 button {
   font: inherit;
   color: inherit;
@@ -70,11 +71,18 @@ button {
 }
 
 input,
-select {
+select,
+textarea {
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg);
+}
+
+/* Text areas keep the look of inputs but not their fixed height: they grow, resizable vertically. */
+textarea {
+  min-height: 3.6rem;
+  resize: vertical;
 }
 
 /* The native arrow sits against the border and padding can't move it, so draw our own
@@ -91,6 +99,7 @@ select {
 
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;

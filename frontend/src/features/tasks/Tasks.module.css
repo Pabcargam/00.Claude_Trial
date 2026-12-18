@@ -90,6 +90,12 @@
   min-width: 0;
 }
 
+/* A control that takes a whole line of the wrapping edit form (the description). */
+.fullRow {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
 .checkLabel {
   display: inline-flex;
   align-items: center;
