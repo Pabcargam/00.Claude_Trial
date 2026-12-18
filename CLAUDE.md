@@ -199,8 +199,9 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   Daily rows always use day icons.
 - **Frontend rain warnings** (Pablo's rules, in `src/features/weather/rain.js`): `rainLevel(probability)` is
   `'possible'` from 30%, `'likely'` from 60%. `TasksPanel` gets the weather panel's `location` and uses
-  `useRainWarnings(location)` (rainy days of all 7 forecast days, same forecast query) to tag **open outdoor tasks
-  with a due date**; each tag shows the level word, not just a colour. `WeatherPanel` uses
+  `useTaskWeather(location)` (all 7 forecast days, same forecast query): `forTask(task)` gives `rain` to tag **open
+  outdoor tasks with a due date** and `weather` (place + day) for the details modal; each tag shows the level
+  word, not just a colour. `WeatherPanel` uses
   `useOpenOutdoorTasksByDate` (`['tasks', open filters]` key, so task writes refresh it) to add "N outdoor tasks
   due" to rainy day rows. No place picked = no warnings; there are no per-task locations.
 - **Frontend tests** run the whole app (`renderApp({ route })` in `src/test/utils.jsx`) against

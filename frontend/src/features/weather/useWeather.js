@@ -35,18 +35,27 @@ export function useForecast(location) {
 }
 
 /**
- * Rainy days of the whole 7-day forecast (not just the range on screen), as a Map of
- * "YYYY-MM-DD" → { probability, level }. Empty while no place is picked or loading.
+ * The weather of each task's due date, from the whole 7-day forecast (not just the range on
+ * screen). Returns `forTask(task)` → `{ rain, weather }`, both undefined unless the task is
+ * outdoor and due on a forecast day:
+ * - `rain`: `{ probability, level }` for the list's tag, only for open tasks (done ones are done)
+ *   on a day with rain possible or likely;
+ * - `weather`: `{ place, day }` for the details modal.
  * Same query as the weather card, so it never sends a request of its own.
  */
-export function useRainWarnings(location) {
+export function useTaskWeather(location) {
   const { data } = useForecast(location)
   return useMemo(() => {
-    const warnings = new Map()
-    for (const day of data?.daily ?? []) {
+    const byDate = new Map((data?.daily ?? []).map((day) => [day.date, day]))
+    return (task) => {
+      const day = task.is_outdoor && task.due_date ? byDate.get(task.due_date) : undefined
+      if (!day) return {}
       const level = rainLevel(day.precipitation_probability)
-      if (level) warnings.set(day.date, { probability: day.precipitation_probability, level })
+      const rain =
+        level && !task.is_completed
+          ? { probability: day.precipitation_probability, level }
+          : undefined
+      return { rain, weather: { place: location.name, day } }
     }
-    return warnings
-  }, [data])
+  }, [data, location])
 }
