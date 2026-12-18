@@ -139,7 +139,8 @@ export default function TaskItem({ task, rain, weather }) {
             {task.description && (
               <span className={styles.descriptionMark}>
                 <span aria-hidden="true"> 📝</span>
-                <span className={styles.visuallyHidden}> (has a description)</span>
+                {/* The comma keeps a pause in the accessible name: "…, has a description". */}
+                <span className={styles.visuallyHidden}>, has a description</span>
               </span>
             )}
           </button>

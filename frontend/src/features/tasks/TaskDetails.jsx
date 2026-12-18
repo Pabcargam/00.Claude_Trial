@@ -37,7 +37,14 @@ export default function TaskDetails({ task, weather, onClose }) {
     >
       <div className={styles.dialogHeader}>
         <h2 id={titleId}>{task.title}</h2>
-        <button type="button" className={styles.dialogClose} aria-label="Close" onClick={close}>
+        {/* Focus starts on × in every browser (showModal does this too), so Esc always works. */}
+        <button
+          type="button"
+          className={styles.dialogClose}
+          aria-label="Close"
+          autoFocus
+          onClick={close}
+        >
           ×
         </button>
       </div>
