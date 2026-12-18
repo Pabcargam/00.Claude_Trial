@@ -1,48 +1,31 @@
 import { useState } from 'react'
 import { PencilIcon, TrashIcon } from '../../components/icons'
-import { RAIN_LEVELS } from '../weather/rain'
-import { PRIORITIES, priorityLabel } from './priority'
+import { formatDate } from './dates'
+import { PRIORITIES } from './priority'
+import TaskDetails from './TaskDetails'
+import { OutdoorBadge, PriorityBadge, RainTag } from './TaskTags'
 import styles from './Tasks.module.css'
 import { useDeleteTask, useUpdateTask } from './useTasks'
-
-function formatDate(isoDate) {
-  // Parse as a local calendar date (not UTC midnight) so the day never shifts.
-  const [year, month, day] = isoDate.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-  })
-}
 
 function draftFrom(task) {
   return {
     title: task.title,
+    description: task.description ?? '',
     priority: task.priority,
     due_date: task.due_date ?? '',
     is_outdoor: task.is_outdoor,
   }
 }
 
-const RAIN_CLASS = { possible: styles.rainPossible, likely: styles.rainLikely }
-
-/** Rain warning for an outdoor task's due date: level word + chance, never colour alone. */
-function RainTag({ level, probability }) {
-  const { label, emoji } = RAIN_LEVELS[level]
-  return (
-    <span
-      className={`${styles.rainTag} ${RAIN_CLASS[level]}`}
-      title={`${label} on the due date (${probability}% chance)`}
-    >
-      <span aria-hidden="true">{emoji}</span> {label} · {probability}%
-    </span>
-  )
-}
-
-/** `rain`: { level, probability } when this outdoor task is due on a rainy day. */
-export default function TaskItem({ task, rain }) {
+/**
+ * `rain`: { level, probability } when this outdoor task is due on a rainy day.
+ * `weather`: { place, day } when it's an outdoor task due on a forecast day (for the details modal).
+ */
+export default function TaskItem({ task, rain, weather }) {
   // 'view' | 'edit' | 'confirm-delete'. The delete confirmation is in-app on purpose:
   // native window.confirm() can be blocked or auto-dismissed by the browser.
   const [mode, setMode] = useState('view')
+  const [showDetails, setShowDetails] = useState(false)
   const [draft, setDraft] = useState(() => draftFrom(task))
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
@@ -60,7 +43,12 @@ export default function TaskItem({ task, rain }) {
 
   function save(event) {
     event.preventDefault()
-    const changes = { ...draft, title: draft.title.trim(), due_date: draft.due_date || null }
+    const changes = {
+      ...draft,
+      title: draft.title.trim(),
+      description: draft.description.trim(),
+      due_date: draft.due_date || null,
+    }
     updateTask.mutate({ id: task.id, changes }, { onSuccess: () => setMode('view') })
   }
 
@@ -100,6 +88,14 @@ export default function TaskItem({ task, rain }) {
             />
             <span aria-hidden="true">🌤</span> Outdoor
           </label>
+          <textarea
+            className={styles.fullRow}
+            aria-label="Task description"
+            rows={2}
+            placeholder="Description (optional)"
+            value={draft.description}
+            onChange={setField('description')}
+          />
           <button type="submit" className="primary" disabled={!draft.title.trim() || busy}>
             Save
           </button>
@@ -110,12 +106,6 @@ export default function TaskItem({ task, rain }) {
       </li>
     )
   }
-
-  const outdoorBadge = (
-    <span className={styles.outdoorBadge}>
-      <span aria-hidden="true">🌤</span> Outdoor
-    </span>
-  )
 
   const classes = [
     styles.item,
@@ -138,19 +128,32 @@ export default function TaskItem({ task, rain }) {
           action icons keep the same position in every row (outdoor or not). */}
       <div className={styles.main}>
         <div className={styles.text}>
-          <span className={styles.title}>{task.title}</span>
+          {/* The title opens the details modal (a real button, so it works from the keyboard). */}
+          <button
+            type="button"
+            className={styles.titleButton}
+            aria-haspopup="dialog"
+            onClick={() => setShowDetails(true)}
+          >
+            <span className={styles.title}>{task.title}</span>
+            {task.description && (
+              <span className={styles.descriptionMark}>
+                <span aria-hidden="true"> 📝</span>
+                {/* The comma keeps a pause in the accessible name: "…, has a description". */}
+                <span className="visually-hidden">, has a description</span>
+              </span>
+            )}
+          </button>
           <span className={styles.tags}>
-            <span className={`${styles.badge} ${styles[task.priority.toLowerCase()]}`}>
-              {priorityLabel(task.priority)}
-            </span>
+            <PriorityBadge priority={task.priority} />
             {task.due_date && <span className={styles.meta}>Due {formatDate(task.due_date)}</span>}
-            {task.is_outdoor && !rain && outdoorBadge}
+            {task.is_outdoor && !rain && <OutdoorBadge />}
           </span>
         </div>
         {/* Outdoor + rain warning: stacked in their own column, centred on title and tags. */}
         {rain && (
           <span className={styles.tagStack}>
-            {outdoorBadge}
+            <OutdoorBadge />
             <RainTag {...rain} />
           </span>
         )}
@@ -201,6 +204,14 @@ export default function TaskItem({ task, rain }) {
             Keep
           </button>
         </div>
+      )}
+
+      {showDetails && (
+        <TaskDetails
+          task={task}
+          weather={weather && { ...weather, rain }}
+          onClose={() => setShowDetails(false)}
+        />
       )}
     </li>
   )

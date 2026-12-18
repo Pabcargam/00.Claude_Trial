@@ -4,8 +4,8 @@ A web app for planning everyday tasks around the weather. You keep a **TODO list
 priorities, and next to it you see the **weather forecast** for any place you search. If a chore means
 going outside, you can pick the best day for it.
 
-> **Status:** 🏗️ Phase 5 done: the TODO list and the weather forecast both work in the browser.
-> Next up: production setup with Nginx, a Postman collection and polish (Phase 6).
+> **Status:** ✅ **v1.0.0**, feature-complete. Clone the repo and run it locally with Docker Compose: see
+> [Getting started](#getting-started).
 
 ---
 
@@ -21,16 +21,20 @@ going outside, you can pick the best day for it.
 ## Features
 
 ### TODO list
-- **New task** card: title, **priority** (`Low`, `Medium`, `High`, `Urgent`), optional due date and an
-  🌤 **Outdoor** flag for weather-dependent chores
+- **New task** card: title, optional description, **priority** (`Low`, `Medium`, `High`, `Urgent`),
+  optional due date and an 🌤 **Outdoor** flag for weather-dependent chores
 - **Your tasks** card: open tasks first, then most urgent, then soonest due date
-- Edit a task inline: title, priority, due date and outdoor flag (Escape cancels)
+- Click a task's title to open its **details**: description, priority, status, due date (with "in 2 days"),
+  outdoor and, for outdoor tasks, that day's weather and rain warning, plus created/updated dates, in the
+  same badges and colours as the list. Close it with ×, Close, Esc or a click outside. 📝 marks tasks that
+  have a description
+- Edit a task inline: title, description, priority, due date and outdoor flag (Escape cancels)
 - Mark a task as done (crossed out) or undo it. **Completed tasks are read-only** until reopened; the
   API enforces this too
 - Delete any task, open or completed, after an in-app "Delete this task?" confirmation
 - Outdoor tasks stand out with a teal stripe, a tint and an "Outdoor" pill
 - Filter by status (All / Open / Done) and priority, and search by text as you type
-- An optional description is supported by the API (not shown in the UI yet)
+- Unknown URLs show a "Page not found" page with a link back to your tasks
 
 ### Weather
 - Location search with autocomplete: suggestions appear as you type (after a 300 ms pause, from 2
@@ -70,14 +74,14 @@ going outside, you can pick the best day for it.
 | Layer | Technology |
 |---|---|
 | Frontend | React 19, Vite 8, JavaScript, React Router 8, TanStack Query, Axios, CSS Modules |
-| Backend | Python 3.12, Django 6.1, Django REST Framework, SimpleJWT, django-filter, drf-spectacular (OpenAPI / Swagger) |
+| Backend | Python 3.12, Django 6.1, Django REST Framework, SimpleJWT, django-filter, drf-spectacular (OpenAPI / Swagger), gunicorn, WhiteNoise |
 | Database | PostgreSQL 16 |
 | Cache | Redis 7 (weather responses, rate limiting) |
 | Weather data | [Open-Meteo](https://open-meteo.com/) geocoding and forecast APIs (free, no API key) |
-| Testing | pytest, pytest-django, factory_boy, responses · Vitest, React Testing Library, MSW |
+| Testing | pytest, pytest-django, factory_boy, responses · Vitest, React Testing Library, MSW · Playwright, axe |
 | Quality | Ruff (Python), oxlint and Prettier (JS), pre-commit |
 | Infrastructure | Docker, Docker Compose, Nginx (production), GitHub Actions (CI) |
-| API tooling | Swagger UI, Postman collection |
+| API tooling | Swagger UI, Postman collection (runs with Newman) |
 
 ## Architecture
 
@@ -112,6 +116,25 @@ going outside, you can pick the best day for it.
 | `GET` | `/api/v1/weather/forecast/?lat=&lon=&days=1\|3\|7` | ✅ Current conditions, daily and hourly forecast (`days` defaults to 7) |
 
 Interactive docs: <http://localhost:8000/api/docs/> (Swagger UI). Raw schema: `/api/schema/`.
+
+#### Postman collection
+
+`docs/postman/` holds a ready-to-use Postman collection, **TODO + Weather Planner**, with every endpoint above,
+plus two environments: local dev (`http://localhost:8000`) and the production stack (`http://localhost:8080`).
+
+1. In Postman, **File → Import** the three files in `docs/postman/`.
+2. Pick an environment and set `password` (and `email` if you like). The repo stores no password.
+3. Run **Auth → Register** once. Every other request then logs in by itself: the collection refreshes an
+   expired access token, or logs in again with the email and password.
+
+*Create task* stores the new task's id for the get/edit/complete/delete requests, and *Search locations* stores the
+first match's coordinates for the forecasts. Each request has a small test, so the Collection Runner doubles as a
+quick API check. From a terminal (against a running stack, with a throwaway account):
+
+```bash
+npx newman run docs/postman/todo-weather.postman_collection.json -e docs/postman/prod-stack.postman_environment.json \
+  --env-var email=newman@example.test --env-var password=Some-Pa55word
+```
 
 **Authentication.** Every endpoint except health, register, login, refresh and logout needs an
 `Authorization: Bearer <access>` header. Register and login are limited to 10 requests per minute per client,
@@ -204,22 +227,26 @@ curl "localhost:8000/api/v1/weather/forecast/?lat=37.38&lon=-5.97&days=3" -H "Au
 │   ├── conftest.py         # Shared pytest fixtures
 │   ├── requirements/       # base.txt (runtime) and dev.txt (tests, lint)
 │   └── pyproject.toml      # Ruff, pytest and coverage config
+├── frontend/nginx/         # Production web server config (serves the app, proxies the API)
+├── frontend/e2e/           # Playwright smoke and accessibility tests against the production stack
 ├── frontend/src/
 │   ├── api/                # Axios client (token refresh), auth/tasks/weather endpoints, error parsing
 │   ├── auth/               # Token store, AuthProvider, useAuth, route guards
-│   ├── features/tasks/     # New task card, task list, filters, query hooks
-│   ├── features/weather/   # Location search, forecast list + filters, 24-hour day card, hooks
-│   ├── pages/              # Login, Register, Dashboard
+│   ├── features/tasks/     # New task card, task list, filters, details modal, shared tags, query hooks
+│   ├── features/weather/   # Location search, forecast list + filters, 24-hour day card, rain warnings, hooks
+│   ├── pages/              # Login, Register, Dashboard, Not found
 │   ├── components/         # Shared UI: FormField, HealthBadge, icons
-│   ├── hooks/              # Generic hooks (debounce)
-│   └── test/               # MSW server, in-memory fake of the API, render helpers
+│   ├── hooks/              # Generic hooks (debounce, horizontal pager)
+│   └── test/               # MSW server, in-memory fake of the API, render helpers, axe helper
+├── docs/postman/           # Postman collection and environments
 ├── .github/workflows/      # CI pipeline
 ├── docker-compose.yml      # Local development stack
+├── docker-compose.prod.yml # Production stack: Nginx, gunicorn, PostgreSQL, Redis
 ├── .pre-commit-config.yaml # Lint/format hooks
-└── .env.example            # Optional overrides (real .env is never committed)
+├── .env.example            # Optional overrides for the dev stack (real .env is never committed)
+├── .env.prod.example       # Template for the production stack's .env.prod
+└── LICENSE                 # MIT
 ```
-
-Coming later: `docs/` (Postman collection), `docker-compose.prod.yml`.
 
 ## Branching strategy
 
@@ -259,7 +286,12 @@ Conventions:
 - [x] **Phase 3:** Backend: weather proxy with Redis cache, with tests
 - [x] **Phase 4:** Frontend: auth and TODO list UI, with tests
 - [x] **Phase 5:** Frontend: weather panel, forecast filters and 24-hour day card, with tests
-- [ ] **Phase 6:** Production compose with Nginx, Postman collection, polish and refactor
+- [x] **Release v0.1.0:** Phases 1–5 plus rain warnings for outdoor tasks
+- [x] **Phase 6:** Production Compose stack (Nginx, gunicorn, WhiteNoise), Playwright smoke tests on PRs into
+  `qa`/`main`, Postman collection, task details modal and descriptions, not-found page, accessibility checks
+  (axe), dependency updates, docs and refactor
+- [x] **Release v1.0.0:** first production release. The app runs locally with Docker Compose; there are no
+  further phases planned
 
 ## Getting started
 
@@ -267,7 +299,20 @@ Conventions:
 - Docker with Docker Compose v2
 - For running tools outside Docker (optional): Python 3.12+, Node 22.12+ with **npm 11+**
 
-### Run the whole stack
+### Two ways to run it
+
+| | Development | Production |
+|---|---|---|
+| For | Working on the code (hot reload) | Using the app as it is deployed |
+| Compose file | `docker-compose.yml` | `docker-compose.prod.yml` |
+| Command | `docker compose up --build` | `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait` |
+| Open | <http://localhost:5173> | <http://localhost:8080> |
+| Setup | None: safe development defaults | Copy `.env.prod.example` to `.env.prod` and set two secrets |
+
+Both start an empty database; register an account in the app. They use separate containers and data, so
+they can run side by side.
+
+### Run the whole stack (development)
 
 ```bash
 docker compose up --build
@@ -304,6 +349,41 @@ Inspect the data directly in PostgreSQL:
 docker compose exec db psql -U todo -d todo_weather -c "SELECT id, title, priority, is_completed, owner_id FROM tasks_task;"
 ```
 
+### Run the production stack
+
+`docker-compose.prod.yml` runs the app the way it is deployed: **Nginx** serves the built React app and
+forwards `/api`, `/admin` and `/static` to **gunicorn**, next to PostgreSQL and Redis. Only Nginx is
+published, on port 8080 by default; it runs alongside the dev stack without clashing.
+
+1. Create the env file from the template:
+   ```bash
+   cp .env.prod.example .env.prod
+   ```
+2. In `.env.prod`, replace the two `change-me` placeholders with real secrets. `DJANGO_SECRET_KEY` can be
+   generated with `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`; `POSTGRES_PASSWORD` is any
+   strong value. The stack refuses to start if either is empty, but it can't tell a placeholder from a real
+   secret, so don't skip this step. `.env.prod` is git-ignored: never commit it.
+3. Build and start it (`--wait` returns once every service is healthy):
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
+   ```
+4. Open <http://localhost:8080> and register. Migrations run on start.
+
+Create an admin user, stop the stack (data kept), or remove it with its data:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend python manage.py createsuperuser
+docker compose -f docker-compose.prod.yml --env-file .env.prod down
+docker compose -f docker-compose.prod.yml --env-file .env.prod down -v
+```
+
+Keep the same `POSTGRES_PASSWORD` once the database exists: PostgreSQL stores it on first start, so changing
+it later (or losing `.env.prod`) locks the backend out of the existing data until you `down -v`.
+
+The template is set up for **plain HTTP** (a local check or a home network). Behind HTTPS, set
+`DJANGO_SECURE_SSL_REDIRECT=true`, `DJANGO_SECURE_HSTS_SECONDS=2592000` and `DJANGO_SECURE_COOKIES=true`
+(the defaults when they're not set).
+
 ### Backend
 
 ```bash
@@ -336,10 +416,26 @@ npm run build
 Frontend tests run the real app (routes, auth, queries) against an in-memory fake of the API built with
 MSW (`src/test/fakeApi.js`). It mirrors the backend contract, so tests cover full user flows without a server.
 
+**End-to-end smoke tests** (`frontend/e2e/`, Playwright) drive a real browser against the running
+production stack: login redirect and deep links, API health through Nginx, and one full journey (register,
+add/complete/delete a task, search a place and read its real Open-Meteo forecast, reload, log out). Start the
+production stack first (see *Run the production stack*), then:
+
+```bash
+npx playwright install chromium   # once: downloads the browser
+npm run test:e2e                  # against http://localhost:8080 (set BASE_URL to change it)
+```
+
+**Accessibility:** [axe](https://github.com/dequelabs/axe-core) checks every screen and state (dashboard,
+24-hour card, task details, edit and delete, login, register, not-found) in two places. The unit tests
+(`src/a11y.test.jsx`, every PR) check structure: labels, names, roles, landmarks. The end-to-end run
+(`e2e/a11y.e2e.js`, with the smoke tests) uses a real browser in light and dark mode, so it also checks
+colour contrast against WCAG 2 AA.
+
 **Security note:** the access token lives only in memory; the refresh token is kept in `localStorage` so
-you stay logged in after a reload. A planned hardening (Phase 6) is to move the refresh token to an
-`httpOnly` cookie, which JavaScript can't read. The last picked weather location is also kept in
-`localStorage` (`todo-weather.location.<userId>`: place name and coordinates only).
+you stay logged in after a reload. A possible future hardening is to move the refresh token to an `httpOnly`
+cookie, which JavaScript can't read. The last picked weather location is also kept in `localStorage`
+(`todo-weather.location.<userId>`: place name and coordinates only).
 
 ### Git hooks
 
@@ -352,8 +448,13 @@ backend/.venv/bin/pre-commit run --all-files
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `qa` and
 `develop`. It covers backend lint, Django checks (including `check --deploy` on production settings) and
-tests on PostgreSQL and Redis; frontend lint, tests with coverage and the build; and Docker image builds.
+tests on PostgreSQL and Redis; frontend lint, tests with coverage and the build; Docker image builds
+(backend and the Nginx frontend image) and a check of both Compose files.
+
+Pull requests into `qa` and `main` also run the **smoke tests**: CI starts the production stack with
+throwaway secrets and runs the Playwright tests against it, with a real browser and the real Open-Meteo.
+This is the check that release candidates get on `qa` and that feature PRs skip to stay fast.
 
 ## License
 
-To be decided.
+[MIT](LICENSE).

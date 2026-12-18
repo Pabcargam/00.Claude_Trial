@@ -9,7 +9,13 @@
   "overrides": [
     {
       "files": ["**/*.test.{js,jsx}", "src/test/**"],
-      "env": { "vitest": true }
+      "env": { "vitest": true },
+      "rules": {
+        "vitest/expect-expect": [
+          "warn",
+          { "assertFunctionNames": ["expect", "expectNoA11yViolations"] }
+        ]
+      }
     }
   ]
 }

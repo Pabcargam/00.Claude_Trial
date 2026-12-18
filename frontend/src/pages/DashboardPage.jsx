@@ -32,14 +32,7 @@ export default function DashboardPage() {
 
       <main className={styles.grid}>
         <TasksPanel location={weather.location} />
-        <WeatherPanel
-          location={weather.location}
-          onSelectLocation={weather.selectLocation}
-          days={weather.days}
-          onChangeDays={weather.setDays}
-          selectedDate={weather.selectedDate}
-          onSelectDate={weather.setSelectedDate}
-        />
+        <WeatherPanel selection={weather} />
         {weather.selectedDate && (
           <DayDetail
             location={weather.location}
