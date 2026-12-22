@@ -5,9 +5,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > [!NOTE]
 > This file covers **this project only**. How Pablo likes work done (the *Working agreement*) applies to every project
 > and lives in the global `~/.claude/CLAUDE.md`, which Claude Code loads automatically on Pablo's machine.
->
-> Pablo's profile (background, role, skills) is in `../PROFILE.md`, one level above this repo so that every project in
-> `Claude_Learning` can see it. It isn't imported here because the global file already loads it.
 
 ## Project
 
