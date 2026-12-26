@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 (location search with autocomplete; filters for Today / 3 days / 1 week), so users can plan outdoor chores.
 See `README.md` for features, the API and the roadmap.
 
-**Current state:** feature-complete at **v1.0.0** (Phases 1–6 done). The backend has JWT auth (`accounts`), tasks
+**Current state:** feature-complete, latest release **v1.1.0** (Phases 1–6 done). The backend has JWT auth (`accounts`), tasks
 CRUD (`tasks`) and the cached Open-Meteo proxy (`weather`); the frontend has auth, the TODO UI with the details
 modal, the weather panel with its 24-hour day card, and rain warnings. Deployment is **local only**: anyone clones
 the repo and runs the Docker Compose stack (dev or production). No further phases are planned; new work is
