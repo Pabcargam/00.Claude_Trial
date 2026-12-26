@@ -9,7 +9,7 @@ from rest_framework.exceptions import APIException
 
 logger = logging.getLogger(__name__)
 
-USER_AGENT = "todo-weather-planner/1.0"
+USER_AGENT = "todo-weather-planner/1.1"
 
 CURRENT_FIELDS = "temperature_2m,weather_code,wind_speed_10m,is_day"
 DAILY_FIELDS = (
