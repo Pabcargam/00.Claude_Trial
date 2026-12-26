@@ -23,6 +23,8 @@ services:
 
   redis:
     image: redis:7-alpine
+    # Only a cache, so it stays in memory. Without this, every start leaves an unnamed volume behind.
+    tmpfs: /data
     ports:
       - "${REDIS_HOST_PORT:-6379}:6379"
     healthcheck:

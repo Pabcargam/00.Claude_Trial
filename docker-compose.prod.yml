@@ -26,6 +26,8 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    # Only a cache, so it stays in memory. Without this, every start leaves an unnamed volume behind.
+    tmpfs: /data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
