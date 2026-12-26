@@ -24,7 +24,7 @@ setup() {
   cp "$ROOT/launch.sh" "$ROOT/.env.prod.example" "$WORK/app/"
 
   # The fake Docker logs each call. Files in $WORK switch its behaviour:
-  #   docker-off, volume, up-fails, up-slow (a link to the real sleep), down-fails,
+  #   docker-off, volume, up-fails, up-slow (see real_sleep), down-fails,
   #   web-port (what the web container publishes), holder (the container using a port)
   cat >"$WORK/bin/docker" <<'EOF'
 #!/usr/bin/env bash
@@ -41,7 +41,7 @@ case "$*" in
   *" down") [[ ! -e $FAKE/down-fails ]] ;;
 esac
 EOF
-  # The app "answers" unless $WORK/no-answer exists. With answer-slow (a link to the real sleep), each
+  # The app "answers" unless $WORK/no-answer exists. With answer-slow (see real_sleep), each
   # try takes a moment.
   cat >"$WORK/bin/curl" <<'EOF'
 #!/usr/bin/env bash
@@ -70,7 +70,14 @@ free_port() {
 # Makes the script's own sleeps return at once.
 skip_sleeps() {
   rm "$WORK/bin/sleep"
-  ln -s "$(type -P true)" "$WORK/bin/sleep"
+  printf '#!/usr/bin/env bash\nexit 0\n' >"$WORK/bin/sleep"
+  chmod +x "$WORK/bin/sleep"
+}
+
+# Creates $WORK/$1, which really sleeps. Not a link: some Linux tools refuse to run under another name.
+real_sleep() {
+  printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$(type -P sleep)" >"$WORK/$1"
+  chmod +x "$WORK/$1"
 }
 
 hold_port() {
@@ -281,7 +288,7 @@ test_containers_up_but_no_answer() {
 
 test_slow_start_reports_progress() {
   # The script's minute passes at once, while the fake start really takes 3 seconds.
-  ln -s "$(type -P sleep)" "$WORK/up-slow"
+  real_sleep up-slow
   skip_sleeps
   launch
   expect_code 0
@@ -291,7 +298,7 @@ test_slow_start_reports_progress() {
 
 test_health_wait_reports_progress() {
   # The script's minute passes at once, while the 30 tries really take 3 seconds.
-  ln -s "$(type -P sleep)" "$WORK/answer-slow"
+  real_sleep answer-slow
   touch "$WORK/no-answer"
   skip_sleeps
   launch
