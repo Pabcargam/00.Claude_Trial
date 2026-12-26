@@ -41,10 +41,12 @@ case "$*" in
   *" down") [[ ! -e $FAKE/down-fails ]] ;;
 esac
 EOF
-  # The app "answers" unless $WORK/no-answer exists.
+  # The app "answers" unless $WORK/no-answer exists. With answer-slow (a link to the real sleep), each
+  # try takes a moment.
   cat >"$WORK/bin/curl" <<'EOF'
 #!/usr/bin/env bash
 echo "$*" >>"$FAKE/curl.log"
+[[ ! -e $FAKE/answer-slow ]] || "$FAKE/answer-slow" 0.1
 [[ ! -e $FAKE/no-answer ]]
 EOF
   chmod +x "$WORK/bin/docker" "$WORK/bin/curl"
@@ -285,6 +287,16 @@ test_slow_start_reports_progress() {
   expect_code 0
   expect_out "Still working..."
   [[ $(last_line) == "Ready: "* ]] || fail "unexpected last line: $(last_line)"
+}
+
+test_health_wait_reports_progress() {
+  # The script's minute passes at once, while the 30 tries really take 3 seconds.
+  ln -s "$(type -P sleep)" "$WORK/answer-slow"
+  touch "$WORK/no-answer"
+  skip_sleeps
+  launch
+  expect_out "Still working..."
+  expect_error "doesn't answer"
 }
 
 # --- stop and status ---

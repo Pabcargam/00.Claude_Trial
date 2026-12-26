@@ -195,18 +195,18 @@ start() {
   check_port "$port"
 
   say "Building and starting the app. The first time takes a few minutes."
-  local started=yes
   start_progress
-  compose up -d --build --wait || started=no
-  stop_progress
-  if [[ $started == no ]]; then
+  if ! compose up -d --build --wait; then
+    stop_progress
     show_problem
     die "The app couldn't start. The output above says why."
   fi
   if ! wait_until_it_answers "$port"; then
+    stop_progress
     show_problem
     die "The containers are up, but http://localhost:$port$HEALTH_PATH doesn't answer."
   fi
+  stop_progress
   say "Ready: http://localhost:$port"
 }
 
