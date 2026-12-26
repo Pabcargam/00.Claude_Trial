@@ -148,6 +148,30 @@ wait_until_it_answers() {
   return 1
 }
 
+# Prints a line every minute while a slow command says nothing. App Launcher Manager gives up on a start
+# that stays silent for 2 minutes. Not in a terminal: Compose shows live progress there.
+start_progress() {
+  [[ ! -t 1 ]] || return 0
+  (
+    # Short sleeps: one that outlives this loop would keep the output open.
+    seconds=0
+    while sleep 1; do
+      seconds=$((seconds + 1))
+      ((seconds % 60)) || say "Still working..."
+    done
+  ) &
+  PROGRESS_PID=$!
+  trap stop_progress EXIT
+}
+
+stop_progress() {
+  if [[ -n ${PROGRESS_PID:-} ]]; then
+    kill "$PROGRESS_PID" || true
+    wait "$PROGRESS_PID" || true
+    PROGRESS_PID=''
+  fi 2>/dev/null
+}
+
 show_problem() {
   compose ps --all || true
   compose logs --no-color --tail 30 || true
@@ -171,7 +195,11 @@ start() {
   check_port "$port"
 
   say "Building and starting the app. The first time takes a few minutes."
-  if ! compose up -d --build --wait; then
+  local started=yes
+  start_progress
+  compose up -d --build --wait || started=no
+  stop_progress
+  if [[ $started == no ]]; then
     show_problem
     die "The app couldn't start. The output above says why."
   fi

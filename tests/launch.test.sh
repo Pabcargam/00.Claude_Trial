@@ -24,7 +24,8 @@ setup() {
   cp "$ROOT/launch.sh" "$ROOT/.env.prod.example" "$WORK/app/"
 
   # The fake Docker logs each call. Files in $WORK switch its behaviour:
-  #   docker-off, volume, up-fails, web-port (what the web container publishes), holder
+  #   docker-off, volume, up-fails, up-slow (a link to the real sleep), down-fails,
+  #   web-port (what the web container publishes), holder (the container using a port)
   cat >"$WORK/bin/docker" <<'EOF'
 #!/usr/bin/env bash
 echo "$*" >>"$FAKE/docker.log"
@@ -33,7 +34,11 @@ case "$*" in
   "volume inspect "*) [[ -e $FAKE/volume ]] ;;
   "ps --filter "*) [[ ! -e $FAKE/holder ]] || cat "$FAKE/holder" ;;
   *" port web 80") [[ -e $FAKE/web-port ]] && echo "0.0.0.0:$(cat "$FAKE/web-port")" ;;
-  *" up "*) [[ ! -e $FAKE/up-fails ]] ;;
+  *" up "*)
+    [[ ! -e $FAKE/up-slow ]] || "$FAKE/up-slow" 3
+    [[ ! -e $FAKE/up-fails ]]
+    ;;
+  *" down") [[ ! -e $FAKE/down-fails ]] ;;
 esac
 EOF
   # The app "answers" unless $WORK/no-answer exists.
@@ -58,6 +63,12 @@ teardown() {
 
 free_port() {
   python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'
+}
+
+# Makes the script's own sleeps return at once.
+skip_sleeps() {
+  rm "$WORK/bin/sleep"
+  ln -s "$(type -P true)" "$WORK/bin/sleep"
 }
 
 hold_port() {
@@ -259,15 +270,30 @@ test_failed_start_shows_the_logs() {
 }
 
 test_containers_up_but_no_answer() {
-  # Don't really wait between tries.
-  rm "$WORK/bin/sleep"
-  ln -s "$(command -v true)" "$WORK/bin/sleep"
+  skip_sleeps
   touch "$WORK/no-answer"
   launch
   expect_error "doesn't answer"
+  [[ $(wc -l <"$WORK/curl.log" | tr -d ' ') == 30 ]] || fail "expected 30 tries"
+}
+
+test_slow_start_reports_progress() {
+  # The script's minute passes at once, while the fake start really takes 3 seconds.
+  ln -s "$(type -P sleep)" "$WORK/up-slow"
+  skip_sleeps
+  launch
+  expect_code 0
+  expect_out "Still working..."
+  [[ $(last_line) == "Ready: "* ]] || fail "unexpected last line: $(last_line)"
 }
 
 # --- stop and status ---
+
+test_failed_stop() {
+  touch "$WORK/down-fails"
+  launch stop
+  expect_error "couldn't be stopped"
+}
 
 test_stop_keeps_the_data() {
   launch stop
