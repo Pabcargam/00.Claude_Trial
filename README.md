@@ -4,7 +4,7 @@ A web app for planning everyday tasks around the weather. You keep a **TODO list
 priorities, and next to it you see the **weather forecast** for any place you search. If a chore means
 going outside, you can pick the best day for it.
 
-> **Status:** ✅ **v1.1.0**, feature-complete. Clone the repo and start it with `./launch.sh` (needs Docker): see
+> **Status:** ✅ **v1.1.1**, feature-complete. Clone the repo and start it with `./launch.sh` (needs Docker): see
 > [Getting started](#getting-started).
 
 ---
@@ -295,6 +295,7 @@ Conventions:
 - [x] **Release v1.0.0:** first production release. The app runs locally with Docker Compose; there are no
   further phases planned
 - [x] **Release v1.1.0:** `launch.sh` starts, stops and checks the production stack, and creates its `.env.prod`
+- [x] **Release v1.1.1:** stopping the stack no longer leaves unused Redis volumes behind
 
 ## Getting started
 
