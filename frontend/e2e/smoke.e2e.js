@@ -28,7 +28,8 @@ test("a new user's full journey: account, tasks, weather, logout", async ({ page
     await page.goto('/register')
     await page.getByLabel('First name (optional)').fill('Smoke')
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(`Sm0ke-${Date.now()}!`)
+    // Random and unrelated to the email: Django rejects passwords similar to it.
+    await page.getByLabel('Password').fill(`Qz-${crypto.randomUUID()}`)
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page.getByText('Signed in as')).toContainText('Smoke')
     await expect(page.getByText('API online')).toBeVisible()

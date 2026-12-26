@@ -88,6 +88,17 @@ jobs:
       - name: Build
         run: npm run build
 
+  launch-script:
+    name: Launch script (lint + tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint
+        # Same version as the pre-commit hook.
+        run: pipx run --spec shellcheck-py==0.12.0.1 shellcheck launch.sh tests/launch.test.sh
+      - name: Tests
+        run: tests/launch.test.sh
+
   docker:
     name: Docker images build
     runs-on: ubuntu-latest
@@ -124,14 +135,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Env file with throwaway secrets
-        run: |
-          cp .env.prod.example .env.prod
-          secret() { python3 -c "import secrets; print(secrets.token_urlsafe($1))"; }
-          sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$(secret 50)|" .env.prod
-          sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(secret 24)|" .env.prod
-      - name: Start the production stack
-        run: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
+      - name: Start the production stack (creates .env.prod with throwaway secrets)
+        run: ./launch.sh
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
