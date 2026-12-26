@@ -83,6 +83,12 @@ React SPA (Vite, JavaScript) ──► Nginx (prod) ──► Django + DRF (guni
   `DJANGO_SECURE_SSL_REDIRECT=false`, `DJANGO_SECURE_HSTS_SECONDS=0`, `DJANGO_SECURE_COOKIES=false`. Keep
   `localhost` in `DJANGO_ALLOWED_HOSTS`: the backend health check uses it. Nginx adds security headers only to
   what it serves itself (Django sets its own), via `snippets/security-headers.conf` included per location.
+- **Launch script** (`launch.sh`, tests in `tests/launch.test.sh`): starts, stops and checks the prod stack. Pablo's App
+  Launcher Manager runs it, so keep this contract: `start` (default) / `stop` / `status`, no prompts, `start` exits once
+  the app answers, failures exit non-zero with `Error: <reason>` as the last line. It never deletes volumes, never
+  changes an existing `.env.prod`, and never creates one while the database volume exists (a new password would lock
+  the app out of its data). Keep it compatible with Bash 3.2 (macOS). The tests give it only the tools listed in `TOOLS`
+  and a fake `docker`/`curl`.
 - **End-to-end smoke tests** (`frontend/e2e/*.e2e.js`, Playwright, `frontend/playwright.config.js`): a real browser
   against the prod stack (`BASE_URL`, default `http://localhost:8080`); Vitest excludes `e2e/`. CI's `smoke` job
   runs them **only on PRs into `qa`/`main`** (that is `qa`'s purpose), with throwaway secrets. Task checkboxes follow
@@ -203,9 +209,10 @@ docker compose exec backend python manage.py <cmd>   # migrate, createsuperuser,
 docker compose up -d --build -V frontend  # after frontend dependency changes (-V renews the node_modules volume)
 docker compose exec db psql -U todo -d todo_weather -c "SELECT * FROM tasks_task;"   # check data in PostgreSQL
 
-# Production stack (Nginx :8080 → gunicorn); needs .env.prod (template: .env.prod.example)
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
-docker compose -f docker-compose.prod.yml --env-file .env.prod down
+# Production stack (Nginx :8080 → gunicorn); creates .env.prod from .env.prod.example if it is missing
+./launch.sh                               # also: ./launch.sh status, ./launch.sh stop (keeps the data)
+docker compose -f docker-compose.prod.yml --env-file .env.prod logs backend   # any other Compose command
+tests/launch.test.sh                      # tests of the script (fake Docker, touches nothing real)
 
 # Postman collection against the prod stack (throwaway account; Newman via npx, not a project dependency)
 npx newman run docs/postman/todo-weather.postman_collection.json -e docs/postman/prod-stack.postman_environment.json --env-var email=newman@example.test --env-var password=Some-Pa55word

@@ -240,6 +240,8 @@ curl "localhost:8000/api/v1/weather/forecast/?lat=37.38&lon=-5.97&days=3" -H "Au
 │   └── test/               # MSW server, in-memory fake of the API, render helpers, axe helper
 ├── docs/postman/           # Postman collection and environments
 ├── .github/workflows/      # CI pipeline
+├── launch.sh               # Starts, stops and checks the production stack
+├── tests/launch.test.sh    # Tests for launch.sh
 ├── docker-compose.yml      # Local development stack
 ├── docker-compose.prod.yml # Production stack: Nginx, gunicorn, PostgreSQL, Redis
 ├── .pre-commit-config.yaml # Lint/format hooks
@@ -305,9 +307,9 @@ Conventions:
 |---|---|---|
 | For | Working on the code (hot reload) | Using the app as it is deployed |
 | Compose file | `docker-compose.yml` | `docker-compose.prod.yml` |
-| Command | `docker compose up --build` | `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait` |
+| Command | `docker compose up --build` | `./launch.sh` |
 | Open | <http://localhost:5173> | <http://localhost:8080> |
-| Setup | None: safe development defaults | Copy `.env.prod.example` to `.env.prod` and set two secrets |
+| Setup | None: safe development defaults | None: the script creates `.env.prod` with new secrets |
 
 Both start an empty database; register an account in the app. They use separate containers and data, so
 they can run side by side.
@@ -355,30 +357,40 @@ docker compose exec db psql -U todo -d todo_weather -c "SELECT id, title, priori
 forwards `/api`, `/admin` and `/static` to **gunicorn**, next to PostgreSQL and Redis. Only Nginx is
 published, on port 8080 by default; it runs alongside the dev stack without clashing.
 
-1. Create the env file from the template:
-   ```bash
-   cp .env.prod.example .env.prod
-   ```
-2. In `.env.prod`, replace the two `change-me` placeholders with real secrets. `DJANGO_SECRET_KEY` can be
-   generated with `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`; `POSTGRES_PASSWORD` is any
-   strong value. The stack refuses to start if either is empty, but it can't tell a placeholder from a real
-   secret, so don't skip this step. `.env.prod` is git-ignored: never commit it.
-3. Build and start it (`--wait` returns once every service is healthy):
-   ```bash
-   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
-   ```
-4. Open <http://localhost:8080> and register. Migrations run on start.
+```bash
+./launch.sh          # start (the first time builds the images, which takes a few minutes)
+./launch.sh status   # show the containers and whether the app answers
+./launch.sh stop     # stop; the data is kept
+```
 
-Create an admin user, stop the stack (data kept), or remove it with its data:
+Then open <http://localhost:8080> and register. On Windows, run the script from WSL.
+
+`./launch.sh` works in this order, and stops with the reason if something is wrong:
+
+1. Checks that Docker is installed and running.
+2. Creates `.env.prod` from `.env.prod.example` with new random secrets, only if the file doesn't exist. It never
+   changes an existing one.
+3. Checks that the secrets are set and that the port is free.
+4. Builds the images, starts the containers (migrations run on start) and waits until the app answers.
+
+**Keep `.env.prod`.** It is git-ignored (never commit it) and holds the database password, which PostgreSQL stores on
+first start. If the file is lost or the password changes, the app can't open its existing data. That's why the script
+refuses to create a new file while the old database exists.
+
+To use another port, change `WEB_HOST_PORT` and `DJANGO_CSRF_TRUSTED_ORIGINS` in `.env.prod` and start again.
+
+Create an admin user, or remove the stack **with all its data**:
 
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend python manage.py createsuperuser
-docker compose -f docker-compose.prod.yml --env-file .env.prod down
 docker compose -f docker-compose.prod.yml --env-file .env.prod down -v
 ```
 
-Keep the same `POSTGRES_PASSWORD` once the database exists: PostgreSQL stores it on first start, so changing
-it later (or losing `.env.prod`) locks the backend out of the existing data until you `down -v`.
+**Without the script:** copy `.env.prod.example` to `.env.prod`, replace both `change-me` secrets, then run:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
+```
 
 The template is set up for **plain HTTP** (a local check or a home network). Behind HTTPS, set
 `DJANGO_SECURE_SSL_REDIRECT=true`, `DJANGO_SECURE_HSTS_SECONDS=2592000` and `DJANGO_SECURE_COOKIES=true`
@@ -437,6 +449,12 @@ you stay logged in after a reload. A possible future hardening is to move the re
 cookie, which JavaScript can't read. The last picked weather location is also kept in `localStorage`
 (`todo-weather.location.<userId>`: place name and coordinates only).
 
+### Launch script
+
+```bash
+tests/launch.test.sh     # needs Bash and python3; uses a fake Docker, so nothing real is started or stopped
+```
+
 ### Git hooks
 
 ```bash
@@ -449,10 +467,11 @@ backend/.venv/bin/pre-commit run --all-files
 GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `qa` and
 `develop`. It covers backend lint, Django checks (including `check --deploy` on production settings) and
 tests on PostgreSQL and Redis; frontend lint, tests with coverage and the build; Docker image builds
-(backend and the Nginx frontend image) and a check of both Compose files.
+(backend and the Nginx frontend image) and a check of both Compose files; [ShellCheck](https://www.shellcheck.net/)
+and the tests of `launch.sh`.
 
 Pull requests into `qa` and `main` also run the **smoke tests**: CI starts the production stack with
-throwaway secrets and runs the Playwright tests against it, with a real browser and the real Open-Meteo.
+`./launch.sh` (throwaway secrets) and runs the Playwright tests against it, with a real browser and the real Open-Meteo.
 This is the check that release candidates get on `qa` and that feature PRs skip to stay fast.
 
 ## License

@@ -1,7 +1,6 @@
 # Production stack: Nginx (web) -> gunicorn (backend) -> PostgreSQL + Redis.
 #
-#   cp .env.prod.example .env.prod   # then fill in the secrets
-#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#   ./launch.sh   # creates .env.prod if needed, then builds and starts everything
 #
 # Only the web server is published (WEB_HOST_PORT, default 8080). The database and Redis stay on the
 # stack's internal network. Its own project name keeps it apart from the dev stack.
