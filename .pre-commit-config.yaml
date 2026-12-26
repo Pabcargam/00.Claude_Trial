@@ -19,6 +19,11 @@ repos:
       - id: ruff-format
         files: ^backend/
 
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+
   - repo: local
     hooks:
       - id: frontend-prettier
