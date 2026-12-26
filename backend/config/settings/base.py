@@ -148,7 +148,7 @@ WEATHER = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "TODO + Weather Planner API",
     "DESCRIPTION": "Tasks with priorities and a weather forecast to plan outdoor chores.",
-    "VERSION": "1.1.0",
+    "VERSION": "1.1.1",
     "SERVE_INCLUDE_SCHEMA": False,
     "ENUM_NAME_OVERRIDES": {"DependencyStatusEnum": "core.views.DEPENDENCY_STATUS_CHOICES"},
 }
